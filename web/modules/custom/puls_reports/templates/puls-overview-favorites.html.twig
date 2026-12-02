@@ -1,0 +1,24 @@
+{#<editor-fold defaultstate="collapsed" desc="Шаблон блока избранных виджетов на странице Сводка (/d/overview)">#}
+{# Отображает отмеченные пользователем графики или информационную подсказку. #}
+{#</editor-fold>#}
+<section class="puls-overview-favorites" data-puls-favorites-section>
+  <div class="puls-overview-favorites__header">
+    <h2 class="puls-overview-favorites__title">Избранные показатели</h2>
+    <p class="puls-overview-favorites__subtitle">Закрепите нужные графики кнопкой ★ в любом разделе отчётности — они появятся здесь для выбранного предприятия.</p>
+  </div>
+  <div class="puls-overview-favorites__grid" data-puls-favorites-grid{% if cards is empty %} hidden{% endif %}>
+    <div class="grid grid--2 puls-widgets-grid">
+      {% for card in cards %}
+        {{ card }}
+      {% endfor %}
+    </div>
+  </div>
+  <div class="puls-overview-favorites__empty" data-puls-favorites-empty{% if cards is not empty %} hidden{% endif %}>
+    {{ include('base11:empty-state', {
+      title: 'Пока нет закреплённых графиков',
+      description: 'Откройте любой раздел (например, «Продажи и маржа» или «Деньги и бюджеты») и нажмите на звёздочку ★ в правом верхнем углу карточки виджета.',
+      heading_level: 'h3',
+      variant: 'card'
+    }) }}
+  </div>
+</section>

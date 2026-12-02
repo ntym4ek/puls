@@ -1,0 +1,348 @@
+.ck.ck-content,
+.ck-content {
+  --border-color: #cccccc;
+  --border-color-light: #e9e9e9;
+  --brand-primary: #213a6e;
+  --brand-primary-hover: color-mix(in srgb, var(--brand-primary), #000000 12%);
+  --control-radius-sm: .25rem;
+  --font-family-base: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-family-heading: var(--font-family-base);
+  --font-family-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-size-base: 1rem;
+  --font-size-h1: 2.33rem;
+  --font-size-h2: 1.667rem;
+  --font-size-h3: 1.333rem;
+  --font-size-h4: 1.222rem;
+  --font-size-h5: 1rem;
+  --font-size-h6: .889rem;
+  --font-size-sm: .889rem;
+  --line-height-base: 1.6;
+  --line-height-sm: 1.2;
+  --page-bg: #f8f7f4;
+  --surface-card: #ffffff;
+  --surface-subtle: color-mix(in srgb, var(--page-bg) 60%, var(--surface-card));
+  --text-color: #333333;
+  --text-muted: #7d7c7c;
+  --transition-fast: 150ms ease-in-out;
+  color: var(--text-color);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  min-height: 200px;
+}
+.ck.ck-content h1, .ck.ck-content h2, .ck.ck-content h3, .ck.ck-content h4, .ck.ck-content h5, .ck.ck-content h6,
+.ck-content h1,
+.ck-content h2,
+.ck-content h3,
+.ck-content h4,
+.ck-content h5,
+.ck-content h6 {
+  color: var(--text-color);
+  font-family: var(--font-family-heading);
+  font-weight: 700;
+}
+.ck.ck-content h1,
+.ck-content h1 {
+  font-size: var(--font-size-h1);
+  line-height: var(--line-height-sm);
+  margin: 2rem 0 1rem;
+}
+.ck.ck-content h2,
+.ck-content h2 {
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-sm);
+  margin: 2rem 0 1rem;
+}
+.ck.ck-content h3,
+.ck-content h3 {
+  font-size: var(--font-size-h3);
+  line-height: var(--line-height-sm);
+  margin: 1.75rem 0 0.75rem;
+}
+.ck.ck-content h4,
+.ck-content h4 {
+  font-size: var(--font-size-h4);
+  line-height: var(--line-height-sm);
+  margin: 1.5rem 0 0.5rem;
+}
+.ck.ck-content h5,
+.ck-content h5 {
+  font-size: var(--font-size-h5);
+  line-height: var(--line-height-base);
+  margin: 1.25rem 0 0.5rem;
+}
+.ck.ck-content h6,
+.ck-content h6 {
+  font-size: var(--font-size-h6);
+  line-height: var(--line-height-base);
+  margin: 1rem 0 0.5rem;
+}
+.ck.ck-content p,
+.ck-content p {
+  color: var(--text-color);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  margin: 0 0 1.25rem;
+}
+.ck.ck-content strong,
+.ck.ck-content b,
+.ck-content strong,
+.ck-content b {
+  font-weight: 700;
+}
+.ck.ck-content em,
+.ck.ck-content i,
+.ck-content em,
+.ck-content i {
+  font-style: italic;
+}
+.ck.ck-content code,
+.ck.ck-content kbd,
+.ck.ck-content pre,
+.ck.ck-content samp,
+.ck-content code,
+.ck-content kbd,
+.ck-content pre,
+.ck-content samp {
+  font-family: var(--font-family-mono);
+}
+.ck.ck-content code,
+.ck-content code {
+  background-color: var(--surface-subtle);
+  border-radius: var(--control-radius-sm);
+  font-size: 0.9em;
+  padding: 0.125rem 0.35rem;
+}
+.ck.ck-content pre,
+.ck-content pre {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-color-light);
+  border-radius: var(--control-radius-sm);
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  padding: 1rem 1.25rem;
+}
+.ck.ck-content pre code,
+.ck-content pre code {
+  background: transparent;
+  padding: 0;
+}
+.ck.ck-content a,
+.ck-content a {
+  color: var(--brand-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color var(--transition-fast);
+}
+.ck.ck-content a:hover,
+.ck-content a:hover {
+  color: var(--brand-primary-hover);
+}
+.ck.ck-content blockquote,
+.ck-content blockquote {
+  border-left: 4px solid var(--brand-primary);
+  color: var(--text-muted);
+  font-style: italic;
+  margin: 1.5rem 0;
+  padding: 0.5rem 0 0.5rem 1.25rem;
+}
+.ck.ck-content blockquote p:last-child,
+.ck-content blockquote p:last-child {
+  margin-bottom: 0;
+}
+.ck.ck-content ul,
+.ck.ck-content ol,
+.ck-content ul,
+.ck-content ol {
+  margin: 0 0 1.25rem;
+  padding-left: 2rem;
+}
+.ck.ck-content ul li,
+.ck.ck-content ol li,
+.ck-content ul li,
+.ck-content ol li {
+  line-height: var(--line-height-base);
+  margin-bottom: 0.35rem;
+}
+.ck.ck-content ul,
+.ck-content ul {
+  list-style-type: disc;
+}
+.ck.ck-content ol,
+.ck-content ol {
+  list-style-type: decimal;
+}
+.ck.ck-content table,
+.ck-content table {
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  width: 100%;
+}
+.ck.ck-content table th,
+.ck.ck-content table td,
+.ck-content table th,
+.ck-content table td {
+  border: 1px solid var(--border-color);
+  padding: 0.75rem 1rem;
+  text-align: left;
+}
+.ck.ck-content table th,
+.ck-content table th {
+  background-color: var(--surface-subtle);
+  font-family: var(--font-family-heading);
+  font-weight: 700;
+}
+.ck.ck-content figure,
+.ck-content figure {
+  margin-block: 1.5rem;
+  margin-inline: 0;
+  max-width: 100%;
+}
+.ck.ck-content figure figcaption,
+.ck-content figure figcaption {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  margin-top: 0.5rem;
+  text-align: center;
+}
+.ck.ck-content img,
+.ck-content img {
+  height: auto;
+  max-width: 100%;
+}
+.ck.ck-content .align-center,
+.ck.ck-content .drupal-media-style-align-center,
+.ck-content .align-center,
+.ck-content .drupal-media-style-align-center {
+  clear: both;
+  display: table;
+  margin-block: 1.5rem;
+  margin-inline: auto !important;
+  max-width: 100%;
+  text-align: center;
+}
+.ck.ck-content .align-center article.media,
+.ck.ck-content .align-center img,
+.ck.ck-content .drupal-media-style-align-center article.media,
+.ck.ck-content .drupal-media-style-align-center img,
+.ck-content .align-center article.media,
+.ck-content .align-center img,
+.ck-content .drupal-media-style-align-center article.media,
+.ck-content .drupal-media-style-align-center img {
+  display: block;
+  margin-inline: auto;
+}
+.ck.ck-content .align-center figcaption,
+.ck.ck-content .drupal-media-style-align-center figcaption,
+.ck-content .align-center figcaption,
+.ck-content .drupal-media-style-align-center figcaption {
+  text-align: center;
+}
+.ck.ck-content .align-left,
+.ck.ck-content .drupal-media-style-align-left,
+.ck-content .align-left,
+.ck-content .drupal-media-style-align-left {
+  clear: left;
+  display: block;
+  float: left;
+  margin-block: 0.5rem 1rem;
+  margin-inline: 0 1.5rem;
+  max-width: 50%;
+}
+.ck.ck-content .align-left figcaption,
+.ck.ck-content .drupal-media-style-align-left figcaption,
+.ck-content .align-left figcaption,
+.ck-content .drupal-media-style-align-left figcaption {
+  text-align: left;
+}
+.ck.ck-content .align-right,
+.ck.ck-content .drupal-media-style-align-right,
+.ck-content .align-right,
+.ck-content .drupal-media-style-align-right {
+  clear: right;
+  display: block;
+  float: right;
+  margin-block: 0.5rem 1rem;
+  margin-inline: 1.5rem 0;
+  max-width: 50%;
+}
+.ck.ck-content .align-right figcaption,
+.ck.ck-content .drupal-media-style-align-right figcaption,
+.ck-content .align-right figcaption,
+.ck-content .drupal-media-style-align-right figcaption {
+  text-align: right;
+}
+.ck.ck-content .drupal-media [data-drupal-media-preview],
+.ck.ck-content .drupal-media [data-drupal-media-preview] article.media,
+.ck.ck-content .drupal-media [data-drupal-media-preview] .align-center,
+.ck.ck-content .drupal-media [data-drupal-media-preview] .align-left,
+.ck.ck-content .drupal-media [data-drupal-media-preview] .align-right,
+.ck-content .drupal-media [data-drupal-media-preview],
+.ck-content .drupal-media [data-drupal-media-preview] article.media,
+.ck-content .drupal-media [data-drupal-media-preview] .align-center,
+.ck-content .drupal-media [data-drupal-media-preview] .align-left,
+.ck-content .drupal-media [data-drupal-media-preview] .align-right {
+  clear: none !important;
+  float: none !important;
+  margin: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+.ck.ck-content .drupal-media.image_resized,
+.ck-content .drupal-media.image_resized {
+  max-width: 100%;
+}
+.ck.ck-content hr,
+.ck-content hr {
+  border: none;
+  border-top: 1px solid var(--border-color-light);
+  margin: 2rem 0;
+}
+
+.ck.ck-fullscreen__main-wrapper {
+  --border-color-light: #e9e9e9;
+  --card-shadow: 0 5px 12px color-mix(in srgb, #000000 7%, transparent);
+  --control-radius-sm: .25rem;
+  --page-bg: #f8f7f4;
+  --page-gap-x: 2rem;
+  --page-max-width: 1440px;
+  --surface-card: #ffffff;
+  background: var(--page-bg);
+}
+.ck.ck-fullscreen__main-wrapper .ck-fullscreen__editable-wrapper {
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--page-gap-x);
+}
+.ck.ck-fullscreen__main-wrapper .ck-fullscreen__editable {
+  margin-inline: auto;
+  max-width: var(--page-max-width);
+  width: 100%;
+}
+.ck.ck-fullscreen__main-wrapper .ck-fullscreen__editable .ck.ck-editor__editable:not(.ck-editor__nested-editable) {
+  background: var(--surface-card);
+  border: 1px solid var(--border-color-light);
+  border-radius: var(--control-radius-sm);
+  box-shadow: var(--card-shadow);
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 100% !important;
+  min-height: calc(100vh - 140px);
+  width: 100% !important;
+  padding: 2.5rem var(--page-gap-x) !important;
+}
+.ck.ck-fullscreen__main-wrapper .ck-fullscreen__editable .ck-source-editing-area {
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+.ck.ck-fullscreen__main-wrapper .ck-fullscreen__editable .ck-source-editing-area textarea {
+  box-sizing: border-box;
+  padding: 1.5rem !important;
+}
+.ck.ck-fullscreen__main-wrapper .ck-fullscreen__sidebar.ck-fullscreen__right-sidebar {
+  margin-right: 0;
+}
+
+/*# sourceMappingURL=data:application/json;charset=utf-8,%7B%22version%22:3,%22sourceRoot%22:%22%22,%22sources%22:%5B%22../../base11/css/supplies/_b11-ckeditor5.scss%22%5D,%22names%22:%5B%5D,%22mappings%22:%22AAQA;AAAA;EAGE;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EACA;EAEA;EACA;EAAsC;EAAkC;EACxE;;AAGA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;EACE;EAA0B;EAAyC;;AAGrE;AAAA;EAAK;EAAgC;EAAoC;;AACzE;AAAA;EAAK;EAAgC;EAAoC;;AACzE;AAAA;EAAK;EAAgC;EAAoC;;AACzE;AAAA;EAAK;EAAgC;EAAoC;;AACzE;AAAA;EAAK;EAAgC;EAAsC;;AAC3E;AAAA;EAAK;EAAgC;EAAsC;;AAG3E;AAAA;EACE;EAA0B;EAAkC;EAC5D;;AAGF;AAAA;AAAA;AAAA;EACI;;AAEJ;AAAA;AAAA;AAAA;EACI;;AAEJ;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;EAIE;;AAGF;AAAA;EACE;EACA;EACA;EACA;;AAGF;AAAA;EACE;EACA;EAA6C;EAC7C;EACA;EACA;;AAEA;AAAA;EACE;EACA;;AAIJ;AAAA;EACE;EACA;EAA4B;EAC5B;;AAEA;AAAA;EAAU;;AAGZ;AAAA;EACE;EACA;EAA0B;EAC1B;EAAkB;;AAElB;AAAA;EAAe;;AAIjB;AAAA;AAAA;AAAA;EAEE;EAAqB;;AAErB;AAAA;AAAA;AAAA;EACE;EACA;;AAIJ;AAAA;EAAK;;AACL;AAAA;EAAK;;AAGL;AAAA;EACE;EACA;EACA;;AAEA;AAAA;AAAA;AAAA;EAEE;EACA;EACA;;AAGF;AAAA;EACE;EACA;EAAyC;;AAK7C;AAAA;EACE;EAAsB;EACtB;;AAEA;AAAA;EACE;EAA0B;EAC1B;EAAmB;;AAIvB;AAAA;EACE;EAAc;;AAGhB;AAAA;AAAA;AAAA;EAEE;EACA;EACA;EAAsB;EACtB;EACA;;AAEA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;EAEE;EACA;;AAGF;AAAA;AAAA;AAAA;EAAa;;AAGf;AAAA;AAAA;AAAA;EAEE;EACA;EAAgB;EAChB;EAA0B;EAC1B;;AAEA;AAAA;AAAA;AAAA;EAAa;;AAGf;AAAA;AAAA;AAAA;EAEE;EACA;EAAgB;EAChB;EAA0B;EAC1B;;AAEA;AAAA;AAAA;AAAA;EAAa;;AAMX;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;AAAA;EAKE;EAAwB;EACxB;EACA;EAA4B;;AAIhC;AAAA;EAAkB;;AAGpB;AAAA;EACE;EAAc;EACd;;;AAKJ;EACE;EACA;EACA;EACA;EACA;EACA;EACA;EAEA;;AAEA;EACE;EAAe;EACf;;AAGF;EACE;EACA;EAAkC;;AAElC;EACE;EACA;EAA6C;EAC7C;EAAgC;EAChC;EACA;EAA4B;EAAiC;EAC7D;;AAGF;EACE;EACA;EACA;EAA4B;;AAE5B;EACE;EACA;;AAKN;EAAuD%22,%22file%22:%22ckeditor5.css%22%7D */

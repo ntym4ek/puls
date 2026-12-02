@@ -1,0 +1,9 @@
+name: 'Puls Reports'
+type: module
+description: 'Аналитические разделы дашборда (Сводка, Продажи, Деньги и бюджеты, Производство, Инвестиции, Персонал) с экспортом XLSX и Excel-вводом.'
+package: Puls BI
+core_version_requirement: ^11
+dependencies:
+  - puls:puls_core
+  - puls:puls_storage
+  - puls:puls_widgets

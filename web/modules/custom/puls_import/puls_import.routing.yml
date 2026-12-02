@@ -1,0 +1,113 @@
+puls_import.admin:
+  path: '/admin/puls/import'
+  defaults:
+    _controller: '\Drupal\puls_import\Controller\ImportAdminController::overview'
+    _title: 'Импорт из 1С'
+  requirements:
+    _permission: 'administer puls import'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_import.run_now:
+  path: '/admin/puls/import/run'
+  defaults:
+    _controller: '\Drupal\puls_import\Controller\ImportAdminController::runNow'
+  methods: [POST]
+  requirements:
+    _permission: 'administer puls import'
+    _csrf_token: 'TRUE'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_import.replay:
+  path: '/admin/puls/import/replay/{log_id}'
+  defaults:
+    _controller: '\Drupal\puls_import\Controller\ImportAdminController::replay'
+  methods: [POST]
+  requirements:
+    _permission: 'administer puls import'
+    _csrf_token: 'TRUE'
+    log_id: '\d+'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_import.quarantine_action:
+  path: '/admin/puls/import/quarantine/{id}/{action}'
+  defaults:
+    _controller: '\Drupal\puls_import\Controller\ImportAdminController::quarantineAction'
+  methods: [POST]
+  requirements:
+    _permission: 'administer puls import'
+    _csrf_token: 'TRUE'
+    id: '\d+'
+    action: 'resolve|ignore'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_import.prune:
+  path: '/admin/puls/import/prune'
+  defaults:
+    _controller: '\Drupal\puls_import\Controller\ImportAdminController::pruneArchives'
+  methods: [POST]
+  requirements:
+    _permission: 'administer puls import'
+    _csrf_token: 'TRUE'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_import.api_v2_ingest:
+  path: '/api/v2/ingest/{stream}'
+  defaults:
+    _controller: '\Drupal\puls_import\Controller\IngestApiController::ingest'
+  methods: [POST]
+  requirements:
+    _access: 'TRUE'
+    stream: '[a-z0-9_]+'
+  options:
+    no_cache: TRUE
+
+puls_import.api_v2_health:
+  path: '/api/v2/health'
+  defaults:
+    _controller: '\Drupal\puls_import\Controller\IngestApiController::health'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+
+puls_import.api_v2_schemas_list:
+  path: '/api/v2/schemas'
+  defaults:
+    _controller: '\Drupal\puls_import\Controller\IngestApiController::listSchemas'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+
+puls_import.api_v2_schema:
+  path: '/api/v2/schemas/{stream}'
+  defaults:
+    _controller: '\Drupal\puls_import\Controller\IngestApiController::getSchema'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+    stream: '[a-z0-9_]+'
+  options:
+    no_cache: TRUE
+
+puls_import.api_v2_status:
+  path: '/api/v2/status/{batch_id}'
+  defaults:
+    _controller: '\Drupal\puls_import\Controller\IngestApiController::batchStatus'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE

@@ -1,0 +1,240 @@
+{#
+/**
+ * @file
+ * Главный шаблон страницы портала «Пульс» (режимы auth и dashboard).
+ */
+#}
+
+{% if puls_layout_mode == 'auth' %}
+  <div class="puls-auth">
+    <main class="puls-auth__card" id="main-content">
+      <div class="puls-auth__brand">
+        <img class="puls-brand__logo" src="/themes/project/images/logo.png" alt="KCCC Group" width="36" height="36">
+        <div class="puls-auth__brand-text">
+          <strong class="puls-auth__title">Пульс</strong>
+          <span class="puls-auth__subtitle">Управленческая аналитика группы компаний</span>
+        </div>
+      </div>
+
+      {% if page.highlighted %}
+        <div class="puls-auth__messages">
+          {{ page.highlighted }}
+        </div>
+      {% endif %}
+
+      <div class="puls-auth__form">
+        {{ page.content }}
+      </div>
+
+      <footer class="puls-auth__footer">
+        Внутренний аналитический портал ГК «КЧХК»
+      </footer>
+    </main>
+  </div>
+{% elseif puls_layout_mode == 'kiosk' %}
+  {{ page.content }}
+{% else %}
+  <div class="b11-dashboard puls-shell" data-b11-dashboard data-density="compact">
+    <aside class="b11-dashboard__sidebar puls-shell__sidebar" aria-label="Навигация по отчётам">
+      <div class="b11-dashboard__brand puls-shell__sidebar-head">
+        <a class="puls-brand" href="{{ puls_shell.home_url|default('/dashboard') }}">
+          <img class="puls-brand__logo" src="/themes/project/images/logo.png" alt="KCCC Group" width="36" height="36">
+          <span class="b11-dashboard__brand-text puls-brand__label">
+            <strong>Пульс</strong>
+            <small>Аналитика КЧХК</small>
+          </span>
+        </a>
+
+        <button
+          type="button"
+          class="b11-dashboard__rail-toggle"
+          data-b11-sidebar-collapse
+          aria-label="Свернуть боковое меню"
+          title="Свернуть боковое меню"
+        >
+          {{ icon('base11', 'chevron-left', { size: 16 }) }}
+        </button>
+
+        <button
+          type="button"
+          class="button button--outline button--sm puls-icon-btn puls-shell__close-btn"
+          data-b11-dashboard-close
+          aria-label="Закрыть меню"
+        >
+          {{ icon('base11', 'close', { size: 16 }) }}
+        </button>
+      </div>
+
+      <nav class="b11-dashboard__nav puls-shell__nav">
+        {% for group in puls_shell.nav_groups %}
+          <div class="b11-dashboard__group puls-nav-group">
+            {% if group.title %}
+              <div class="b11-dashboard__group-title">{{ group.title }}</div>
+            {% endif %}
+            {% for item in group.items %}
+              <a
+                class="b11-dashboard__link{% if item.is_active %} is-active{% endif %}"
+                href="{{ item.url }}"
+                title="{{ item.title }}"
+              >
+                <span class="b11-dashboard__link-icon">{{ icon('base11', item.icon, { size: 18 }) }}</span>
+                <span class="b11-dashboard__link-text">{{ item.title }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% endfor %}
+
+        {% if puls_shell.service_links is not empty %}
+          <div class="b11-dashboard__group puls-nav-group">
+            <div class="b11-dashboard__group-title">Инфоэкраны</div>
+            {% for link in puls_shell.service_links %}
+              <a
+                class="b11-dashboard__link{% if link.is_active %} is-active{% endif %}"
+                href="{{ link.url }}"
+                title="{{ link.title }}"
+              >
+                <span class="b11-dashboard__link-icon">{{ icon('base11', link.icon, { size: 18 }) }}</span>
+                <span class="b11-dashboard__link-text">{{ link.title }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if puls_shell.admin_links is not empty %}
+          <div class="b11-dashboard__group puls-nav-group puls-nav-group--admin">
+            <div class="b11-dashboard__group-title">Администрирование</div>
+            {% for link in puls_shell.admin_links %}
+              <a
+                class="b11-dashboard__link{% if link.is_active %} is-active{% endif %}"
+                href="{{ link.url }}"
+                title="{{ link.title }}"
+              >
+                <span class="b11-dashboard__link-icon">{{ icon('base11', link.icon, { size: 18 }) }}</span>
+                <span class="b11-dashboard__link-text">{{ link.title }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </nav>
+
+      <div class="b11-dashboard__sidebar-footer puls-shell__footer">
+        <a class="puls-user-chip" href="{{ puls_shell.profile_url|default('/user') }}" title="Профиль пользователя">
+          <span class="puls-user-chip__avatar">{{ puls_shell.user_initials|default('U') }}</span>
+          <span class="b11-dashboard__link-text puls-user-chip__meta">
+            <strong>{{ puls_shell.user_name }}</strong>
+            <small>{{ puls_shell.user_role_label }}</small>
+          </span>
+        </a>
+        <a
+          class="button button--outline button--sm puls-icon-btn"
+          href="{{ puls_shell.logout_url|default('/user/logout') }}"
+          title="Выйти из системы"
+          aria-label="Выйти из системы"
+        >
+          {{ icon('base11', 'external-link', { size: 16 }) }}
+        </a>
+      </div>
+    </aside>
+
+    <div class="b11-dashboard__backdrop" data-b11-dashboard-close></div>
+
+    <div class="b11-dashboard__workspace puls-shell__workspace">
+      <header class="b11-dashboard__topbar puls-topbar">
+        <div class="puls-topbar__left">
+          <button
+            type="button"
+            class="b11-dashboard__toggle button button--outline button--sm puls-icon-btn"
+            data-b11-dashboard-toggle
+            aria-label="Открыть навигацию"
+          >
+            {{ icon('base11', 'menu', { size: 18 }) }}
+          </button>
+
+          {% if puls_shell.section_title %}
+            <div class="puls-topbar__title-wrap">
+              <span class="puls-topbar__section-name">{{ puls_shell.section_title }}</span>
+              {% if puls_shell.active_company %}
+                <span class="puls-topbar__company-full">{{ puls_shell.active_company.name }}</span>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+
+        {% if puls_shell.companies is not empty %}
+          <div class="puls-topbar__context">
+            {% if puls_shell.companies|length > 1 %}
+              <div class="b11-segmented puls-topbar__companies" role="navigation" aria-label="Предприятие">
+                {% for company in puls_shell.companies %}
+                  <a
+                    class="b11-segmented__item{% if company.is_active %} is-active{% endif %}"
+                    href="{{ company.url }}"
+                    title="{{ company.name }}"
+                  >
+                    {{ company.short_name }}
+                  </a>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <form class="puls-topbar__period-form" method="get" action="{{ puls_shell.form_action }}">
+              {% if puls_shell.active_company %}
+                <input type="hidden" name="company" value="{{ puls_shell.active_company.code }}">
+              {% endif %}
+
+              <select
+                class="form-select puls-topbar__select"
+                name="month"
+                aria-label="Отчётный месяц"
+                data-puls-context-submit
+              >
+                {% for num, label in puls_shell.months %}
+                  <option value="{{ num }}"{% if num == puls_shell.period.month %} selected{% endif %}>
+                    {{ label }}
+                  </option>
+                {% endfor %}
+              </select>
+
+              <select
+                class="form-select puls-topbar__select puls-topbar__select--year"
+                name="year"
+                aria-label="Отчётный год"
+                data-puls-context-submit
+              >
+                {% for y in puls_shell.years %}
+                  <option value="{{ y }}"{% if y == puls_shell.period.year %} selected{% endif %}>
+                    {{ y }}
+                  </option>
+                {% endfor %}
+              </select>
+
+              {{ include('base11:badge', {
+                text: puls_shell.period.season_label,
+                variant: 'neutral',
+                size: 'sm',
+                pill: true
+              }, with_context = false) }}
+            </form>
+          </div>
+        {% endif %}
+      </header>
+
+      <main class="b11-dashboard__main puls-shell__content" id="main-content">
+        {% if page.highlighted %}
+          <div class="puls-shell__messages">
+            {{ page.highlighted }}
+          </div>
+        {% endif %}
+
+        {% if page.help %}
+          <div class="puls-shell__help">
+            {{ page.help }}
+          </div>
+        {% endif %}
+
+        <div class="puls-shell__body{% if puls_is_admin_route %} puls-shell__body--admin{% endif %}">
+          {{ page.content }}
+        </div>
+      </main>
+    </div>
+  </div>
+{% endif %}

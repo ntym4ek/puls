@@ -1,0 +1,106 @@
+puls_core.front:
+  path: '/dashboard'
+  defaults:
+    _controller: '\Drupal\puls_core\Controller\DashboardController::front'
+    _title: 'Портал отчётности'
+  requirements:
+    _permission: 'view puls dashboard'
+  options:
+    no_cache: true
+
+puls_core.section:
+  path: '/d/{section}'
+  defaults:
+    _controller: '\Drupal\puls_core\Controller\DashboardController::section'
+    _title_callback: '\Drupal\puls_core\Controller\DashboardController::sectionTitle'
+  requirements:
+    _custom_access: '\Drupal\puls_core\Controller\DashboardController::accessSection'
+    section: '[a-z0-9_-]+'
+  options:
+    no_cache: true
+
+puls_core.admin_root:
+  path: '/admin/puls'
+  defaults:
+    _controller: '\Drupal\system\Controller\SystemController::systemAdminMenuBlockPage'
+    _title: 'Портал Puls'
+  requirements:
+    _permission: 'administer puls portal'
+
+puls_core.access_overview:
+  path: '/admin/puls/access'
+  defaults:
+    _controller: '\Drupal\puls_core\Controller\AccessListController::overview'
+    _title: 'Матрица доступа сотрудников'
+  requirements:
+    _permission: 'administer puls portal'
+
+puls_core.access_grant:
+  path: '/admin/puls/access/grant'
+  defaults:
+    _form: '\Drupal\puls_core\Form\GrantAccessForm'
+    _title: 'Выдать доступ по виджету / компании'
+  requirements:
+    _permission: 'administer puls portal'
+
+puls_core.user_access:
+  path: '/user/{user}/puls-access'
+  defaults:
+    _form: '\Drupal\puls_core\Form\UserAccessForm'
+    _title_callback: '\Drupal\puls_core\Form\UserAccessForm::title'
+  requirements:
+    _permission: 'administer puls portal'
+    user: '\d+'
+  options:
+    parameters:
+      user:
+        type: 'entity:user'
+
+puls_core.dictionaries:
+  path: '/admin/puls/dictionaries'
+  defaults:
+    _controller: '\Drupal\puls_core\Controller\DictionaryListController::listItems'
+    _title: 'Справочники портала Puls'
+    vocab: 'direction'
+  requirements:
+    _permission: 'administer puls portal'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_core.dictionary_list:
+  path: '/admin/puls/dictionaries/{vocab}'
+  defaults:
+    _controller: '\Drupal\puls_core\Controller\DictionaryListController::listItems'
+    _title_callback: '\Drupal\puls_core\Controller\DictionaryListController::title'
+  requirements:
+    _permission: 'administer puls portal'
+    vocab: '[a-z0-9_]+'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_core.dictionary_add:
+  path: '/admin/puls/dictionaries/{vocab}/add'
+  defaults:
+    _form: '\Drupal\puls_core\Form\DictionaryManualForm'
+    _title: 'Добавить ручную запись справочника'
+  requirements:
+    _permission: 'administer puls portal'
+    vocab: '[a-z0-9_]+'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_core.dictionary_edit:
+  path: '/admin/puls/dictionaries/{vocab}/{id}/edit'
+  defaults:
+    _form: '\Drupal\puls_core\Form\DictionaryManualForm'
+    _title: 'Редактировать запись справочника'
+  requirements:
+    _permission: 'administer puls portal'
+    vocab: '[a-z0-9_]+'
+    id: '\d+'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE

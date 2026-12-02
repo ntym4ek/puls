@@ -1,0 +1,82 @@
+{#
+/**
+ * @file
+ * Фильтр и детализация расчёта закупочных цен КНР с логистикой, пошлинами и курсами валют (/d/procurement).
+ */
+#}
+
+<div class="puls-registry">
+  <div class="b11-filter-bar puls-registry__controls">
+    <form method="get" class="b11-filter-bar__group puls-filter-bar__form">
+      <input type="hidden" name="company" value="{{ company_code }}">
+      <input type="hidden" name="month" value="{{ month }}">
+      <input type="hidden" name="year" value="{{ year }}">
+
+      <label class="puls-filter-bar__label">
+        <span>Номенклатура</span>
+        <select name="nom_id" class="form-select puls-filter-bar__select puls-filter-bar__select--wide" onchange="this.form.submit()">
+          {% for nom in analysis.nomenclatures %}
+            <option value="{{ nom.id }}"{% if analysis.selected_nom and analysis.selected_nom.id == nom.id %} selected{% endif %}>
+              {{ nom.name }}{% if nom.artikul %} ({{ nom.artikul }}){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <div class="b11-segmented" role="group" aria-label="Валюта расчёта">
+        {% for curr in ['RUB', 'CNY', 'USD'] %}
+          <button
+            type="submit"
+            name="currency"
+            value="{{ curr }}"
+            class="b11-segmented__item{% if analysis.currency == curr %} is-active{% endif %}"
+          >
+            {{ curr }}
+          </button>
+        {% endfor %}
+      </div>
+    </form>
+  </div>
+
+  {% if not analysis.has_data %}
+    {{ include('base11:empty-state', {
+      title: 'Нет данных по ценам производителей КНР',
+      description: 'Загрузите выгрузку scrum_td_manufacturers_*.json через «Импорт 1С».',
+      heading_level: 'h3',
+      variant: 'plain'
+    }, with_context = false) }}
+  {% else %}
+    <div class="table-responsive">
+      <table class="b11-table b11-table--striped b11-table--hover b11-table--sm puls-table puls-table--compact-cols">
+        <thead>
+          <tr>
+            <th>Дата</th>
+            <th>Производитель (КНР)</th>
+            <th class="puls-num">Цена, CNY</th>
+            <th class="puls-num">Дост. КНР, $</th>
+            <th class="puls-num">Пошл., %</th>
+            <th class="puls-num">Дост. РФ, ₽</th>
+            <th class="puls-num">Курс CNY / USD</th>
+            <th class="puls-num">С НДС, ₽</th>
+            <th class="puls-num">В {{ analysis.currency }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pt in analysis.points %}
+            <tr{% if pt.is_today_projection %} class="puls-row--highlight"{% endif %}>
+              <td>{{ pt.date_formatted }}</td>
+              <td>{{ pt.manufacturer }}</td>
+              <td class="puls-num tabular-nums">{{ pt.price_cny|number_format(2, ',', ' ') }}</td>
+              <td class="puls-num tabular-nums">{{ pt.delivery_china_usd|number_format(2, ',', ' ') }}</td>
+              <td class="puls-num tabular-nums">{{ pt.customs_tax|number_format(1, ',', ' ') }}%</td>
+              <td class="puls-num tabular-nums">{{ pt.delivery_russia_rub|number_format(2, ',', ' ') }}</td>
+              <td class="puls-num tabular-nums text-muted">{{ pt.rate_cny|number_format(2, ',', ' ') }} / {{ pt.rate_usd|number_format(2, ',', ' ') }}</td>
+              <td class="puls-num tabular-nums">{{ pt.price_rub|number_format(2, ',', ' ') }}</td>
+              <td class="puls-num tabular-nums"><strong>{{ pt.price_currency|number_format(2, ',', ' ') }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</div>

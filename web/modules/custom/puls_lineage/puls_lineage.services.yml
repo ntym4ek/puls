@@ -1,0 +1,32 @@
+#<editor-fold defaultstate="collapsed" desc="Описание: регистрация сервисов модуля puls_lineage">
+# Назначение: связывает сборщик SQL-трассировки (event_subscriber), анализатор запросов,
+# карту потоков импорта 1С и главный фасад инспектора виджетов.
+#</editor-fold>
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\puls_lineage\Trace\SqlTraceCollector:
+    tags:
+      - { name: event_subscriber }
+  puls_lineage.sql_tracer:
+    alias: Drupal\puls_lineage\Trace\SqlTraceCollector
+
+  Drupal\puls_lineage\Analyzer\SqlQueryAnalyzer: ~
+  puls_lineage.sql_analyzer:
+    alias: Drupal\puls_lineage\Analyzer\SqlQueryAnalyzer
+
+  Drupal\puls_lineage\Analyzer\ImportLineageMap:
+    arguments:
+      $cache: '@cache.default'
+  puls_lineage.import_map:
+    alias: Drupal\puls_lineage\Analyzer\ImportLineageMap
+
+  Drupal\puls_lineage\Analyzer\SourceBreakdownBuilder: ~
+  puls_lineage.source_breakdown:
+    alias: Drupal\puls_lineage\Analyzer\SourceBreakdownBuilder
+
+  Drupal\puls_lineage\Service\WidgetLineageInspector: ~
+  puls_lineage.inspector:
+    alias: Drupal\puls_lineage\Service\WidgetLineageInspector

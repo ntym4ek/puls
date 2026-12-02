@@ -1,0 +1,46 @@
+{#<editor-fold defaultstate="collapsed" desc="Шаблон полноэкранной страницы привязки телевизора по PIN (/tv)">#}
+{# Работает на базе base11/layout-kiosk с переключателем светлой/тёмной темы и SDC base11:card. #}
+{#</editor-fold>#}
+<div class="b11-kiosk" data-theme="dark" data-puls-kiosk-root data-puls-tv-pair data-device-id="{{ device_id }}" data-poll-url="{{ poll_url }}">
+  <header class="b11-kiosk__header">
+    <div class="puls-kiosk-brand">
+      <img class="puls-kiosk-brand__logo" src="/themes/project/images/logo.png" alt="KCCC Group" width="40" height="40">
+      <div>
+        <h1 class="b11-kiosk__title">Подключение ТВ-инфоэкрана «Пульс»</h1>
+        <p class="puls-kiosk-brand__sub">Ожидание привязки устройства администратором</p>
+      </div>
+    </div>
+    <div class="b11-kiosk__status">
+      <button type="button" class="button button--outline button--sm puls-kiosk-theme-btn" data-puls-kiosk-theme-toggle aria-pressed="true" title="Переключить тему оформления">
+        <span data-puls-kiosk-theme-label>Светлая тема</span>
+      </button>
+      <span class="b11-kiosk__clock" data-b11-kiosk-clock>--:--:--</span>
+      <button type="button" class="b11-kiosk__fullscreen" data-b11-kiosk-fullscreen aria-label="На весь экран" title="На весь экран">
+        {{ icon('base11', 'maximize', { size: 18 }) }}
+      </button>
+    </div>
+  </header>
+
+  <main class="b11-kiosk__body puls-tv-pair__body">
+    {% embed 'base11:card' with {
+      variant: 'default',
+      attributes: create_attribute({'class': ['puls-tv-pin-box']})
+    } %}
+      {% block body %}
+        <div class="puls-tv-pin-box__body">
+          <span class="puls-tv-pin-box__label">Введите этот PIN-код в разделе «Инфоэкраны (ТВ)» (/screens)</span>
+          <div class="puls-tv-pin-box__code" aria-label="PIN-код">{{ pin }}</div>
+          <p class="puls-tv-pin-box__status" data-puls-tv-status>
+            Ожидаем подтверждение привязки… Страница переключится автоматически.
+          </p>
+          <div class="puls-tv-pin-box__meta">ID устройства: <code>{{ device_id }}</code></div>
+        </div>
+      {% endblock %}
+    {% endembed %}
+  </main>
+
+  <footer class="b11-kiosk__footer">
+    <span>KCCC GROUP • Kiosk Mode</span>
+    <span>Автопроверка каждые 3 сек.</span>
+  </footer>
+</div>

@@ -1,0 +1,122 @@
+{#<editor-fold defaultstate="collapsed" desc="Шаблон ТВ-панели ООО «Смола» (/sc/sm)">#}
+{# Объединяет KPI, графики отгрузки и ДС, сезонность и таблицу в base11/layout-kiosk с переключателем темы. #}
+{#</editor-fold>#}
+<div
+  class="b11-kiosk"
+  data-theme="dark"
+  data-puls-kiosk-root
+  data-puls-screen-refresh=""
+  data-refresh-seconds="{{ screen.refresh_seconds|default(300) }}"
+>
+  <header class="b11-kiosk__header">
+    <div class="puls-kiosk-brand">
+      <img class="puls-kiosk-brand__logo" src="/themes/project/images/logo.png" alt="KCCC Group" width="40" height="40">
+      <div>
+        <h1 class="b11-kiosk__title">{{ screen.title }}</h1>
+        <p class="puls-kiosk-brand__sub">{{ data.company_name }} • Отчётный срез: {{ data.period_label }}</p>
+      </div>
+    </div>
+
+    <div class="b11-kiosk__status">
+      {% if hub_url %}
+        <a class="button button--outline button--sm puls-kiosk-nav-btn" href="{{ hub_url }}">К каталогу /screens</a>
+      {% endif %}
+      <button type="button" class="button button--outline button--sm puls-kiosk-theme-btn" data-puls-kiosk-theme-toggle aria-pressed="true" title="Переключить тему оформления">
+        <span data-puls-kiosk-theme-label>Светлая тема</span>
+      </button>
+      <span class="b11-kiosk__clock" data-b11-kiosk-clock>--:--:--</span>
+      <button type="button" class="b11-kiosk__fullscreen" data-b11-kiosk-fullscreen aria-label="На весь экран" title="На весь экран">
+        {{ icon('base11', 'maximize', { size: 18 }) }}
+      </button>
+    </div>
+  </header>
+
+  <main class="b11-kiosk__body">
+    <section class="puls-kpi-row">
+      {% for kpi in data.kpis %}
+        {{ include('base11:stat-card', {
+          label: kpi.label,
+          value: kpi.value,
+          delta: kpi.delta,
+          trend: kpi.trend,
+          caption: data.period_label
+        }, with_context = false) }}
+      {% endfor %}
+    </section>
+
+    <section class="puls-kiosk-sm__charts">
+      {{ include('base11:chart', {
+        chart_id: 'kiosk-sm-ship-pf',
+        title: 'План-факт отгрузки продукции',
+        subtitle: data.year ~ ' г., млн ₽',
+        badge_text: 'Продажи',
+        badge_variant: 'info',
+        height: 'md',
+        config: data.charts.ship_plan_fact,
+        exportable: false
+      }, with_context = false) }}
+
+      {{ include('base11:chart', {
+        chart_id: 'kiosk-sm-ship-yoy',
+        title: 'Сезонность отгрузки год к году',
+        subtitle: 'Сравнение сезонов, млн ₽',
+        badge_text: 'Продажи',
+        badge_variant: 'info',
+        height: 'md',
+        config: data.charts.ship_yoy,
+        exportable: false
+      }, with_context = false) }}
+
+      {{ include('base11:chart', {
+        chart_id: 'kiosk-sm-cash-pf',
+        title: 'Поступление денежных средств',
+        subtitle: data.year ~ ' г., млн ₽',
+        badge_text: 'Деньги',
+        badge_variant: 'success',
+        height: 'md',
+        config: data.charts.cash_plan_fact,
+        exportable: false
+      }, with_context = false) }}
+
+      {% embed 'base11:card' with {
+        variant: 'default',
+        attributes: create_attribute({'class': ['puls-kiosk-chart-card']})
+      } %}
+        {% block header %}
+          <h2 class="puls-kiosk-chart-card__title">Сводка по месяцам {{ data.year }} г. (млн ₽)</h2>
+        {% endblock %}
+        {% block body %}
+          <div class="table-responsive">
+            <table class="b11-table b11-table--sm tabular-nums puls-kiosk-table">
+              <thead>
+                <tr>
+                  <th scope="col">Месяц</th>
+                  <th scope="col" class="is-num">Отгр. план</th>
+                  <th scope="col" class="is-num">Отгр. факт</th>
+                  <th scope="col" class="is-num">%</th>
+                  <th scope="col" class="is-num">ДС факт</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in data.rows %}
+                  <tr class="{% if row.is_current %}is-highlight{% endif %}">
+                    <td>{{ row.month }}</td>
+                    <td class="is-num">{{ row.ship_plan }}</td>
+                    <td class="is-num">{{ row.ship_fact }}</td>
+                    <td class="is-num">{{ row.ship_pct }}</td>
+                    <td class="is-num">{{ row.cash_fact }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endblock %}
+      {% endembed %}
+    </section>
+  </main>
+
+  <footer class="b11-kiosk__footer">
+    <span>ООО «Смола» • KCCC GROUP</span>
+    <span>Обновлено: {{ data.updated }}</span>
+  </footer>
+</div>

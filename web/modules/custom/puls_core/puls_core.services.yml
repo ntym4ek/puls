@@ -1,0 +1,30 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\puls_core\Registry\SectionRegistry: ~
+  puls_core.section_registry:
+    alias: Drupal\puls_core\Registry\SectionRegistry
+
+  Drupal\puls_core\Registry\WidgetRegistry: ~
+  puls_core.widget_registry:
+    alias: Drupal\puls_core\Registry\WidgetRegistry
+
+  Drupal\puls_core\Access\PulsAccessManager: ~
+  puls_core.access_manager:
+    alias: Drupal\puls_core\Access\PulsAccessManager
+
+  Drupal\puls_core\Service\PulsContextService: ~
+  puls_core.context_service:
+    alias: Drupal\puls_core\Service\PulsContextService
+
+  Drupal\puls_core\Section\SectionBuilderManager:
+    tags:
+      - { name: service_collector, tag: puls.section_builder, call: addBuilder }
+  puls_core.section_builder_manager:
+    alias: Drupal\puls_core\Section\SectionBuilderManager
+
+  Drupal\puls_core\EventSubscriber\PulsAuthSubscriber:
+    tags:
+      - { name: event_subscriber }

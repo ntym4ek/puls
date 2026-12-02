@@ -1,0 +1,4 @@
+administer puls import:
+  title: 'Управление импортом из 1С и просмотр журнала'
+  description: 'Доступ к настройкам автоимпорта, ручному запуску конвейера, загрузке JSON и журналу puls_import_log.'
+  restrict access: true

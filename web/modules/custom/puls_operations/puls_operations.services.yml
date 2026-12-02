@@ -1,0 +1,64 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\puls_operations\Service\DebtDataService: ~
+  puls_operations.debt_data:
+    alias: Drupal\puls_operations\Service\DebtDataService
+
+  Drupal\puls_operations\Service\BankDataService: ~
+  puls_operations.bank_data:
+    alias: Drupal\puls_operations\Service\BankDataService
+
+  Drupal\puls_operations\Service\InventoryDataService: ~
+  puls_operations.inventory_data:
+    alias: Drupal\puls_operations\Service\InventoryDataService
+
+  Drupal\puls_operations\Service\CbrRateService: ~
+  puls_operations.cbr_rates:
+    alias: Drupal\puls_operations\Service\CbrRateService
+
+  Drupal\puls_operations\Service\ProcurementDataService: ~
+  puls_operations.procurement_data:
+    alias: Drupal\puls_operations\Service\ProcurementDataService
+
+  Drupal\puls_operations\Service\RegistrationsDataService: ~
+  puls_operations.registrations_data:
+    alias: Drupal\puls_operations\Service\RegistrationsDataService
+
+  Drupal\puls_operations\Screen\ScreenRegistry: ~
+  puls_operations.screen_registry:
+    alias: Drupal\puls_operations\Screen\ScreenRegistry
+
+  Drupal\puls_operations\Screen\KioskTokenManager: ~
+  puls_operations.kiosk_token_manager:
+    alias: Drupal\puls_operations\Screen\KioskTokenManager
+
+  Drupal\puls_operations\Service\ScreenDataService: ~
+  puls_operations.screen_data:
+    alias: Drupal\puls_operations\Service\ScreenDataService
+
+  Drupal\puls_operations\EventSubscriber\KioskCookieSubscriber:
+    tags:
+      - { name: event_subscriber }
+
+  Drupal\puls_operations\Section\DebtSectionBuilder:
+    tags:
+      - { name: puls.section_builder }
+
+  Drupal\puls_operations\Section\BankSectionBuilder:
+    tags:
+      - { name: puls.section_builder }
+
+  Drupal\puls_operations\Section\InventorySectionBuilder:
+    tags:
+      - { name: puls.section_builder }
+
+  Drupal\puls_operations\Section\ProcurementSectionBuilder:
+    tags:
+      - { name: puls.section_builder }
+
+  Drupal\puls_operations\Section\RegistrationsSectionBuilder:
+    tags:
+      - { name: puls.section_builder }

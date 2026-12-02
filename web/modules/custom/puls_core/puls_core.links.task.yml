@@ -1,0 +1,17 @@
+puls_core.access_overview_tab:
+  route_name: puls_core.access_overview
+  title: 'Сотрудники и матрица'
+  base_route: puls_core.access_overview
+  weight: 10
+
+puls_core.access_grant_tab:
+  route_name: puls_core.access_grant
+  title: 'Выдать доступ по виджету / компании'
+  base_route: puls_core.access_overview
+  weight: 20
+
+puls_core.user_access_tab:
+  route_name: puls_core.user_access
+  title: 'Доступ Puls'
+  base_route: entity.user.canonical
+  weight: 30

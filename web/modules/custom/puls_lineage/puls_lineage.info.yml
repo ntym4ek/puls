@@ -1,0 +1,15 @@
+#<editor-fold defaultstate="collapsed" desc="Описание: модуль инспекции происхождения данных виджетов (Data Lineage)">
+# Назначение: предоставляет администраторам портала кнопку «Источники данных» для любого
+# виджета (карточки и KPI-полосы) с автоматической трассировкой PHP-цепочки, SQL-запросов,
+# таблиц БД, флагов ручного ввода и связанных потоков/файлов импорта 1С.
+#</editor-fold>
+name: 'Puls Data Lineage Inspector'
+type: module
+description: 'Автоматический инспектор источников данных, SQL-запросов и потоков 1С-импорта для виджетов (только для администраторов).'
+package: Puls
+core_version_requirement: ^11
+dependencies:
+  - puls_core:puls_core
+  - puls_storage:puls_storage
+  - puls_import:puls_import
+  - puls_widgets:puls_widgets

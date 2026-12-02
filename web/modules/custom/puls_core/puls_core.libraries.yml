@@ -1,0 +1,6 @@
+access-matrix:
+  js:
+    js/access-matrix.js: {}
+  dependencies:
+    - core/drupal
+    - core/once

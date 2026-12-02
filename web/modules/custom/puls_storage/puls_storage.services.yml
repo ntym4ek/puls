@@ -1,0 +1,12 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\puls_storage\Repository\CompanyRepository: ~
+  puls_storage.company_repository:
+    alias: Drupal\puls_storage\Repository\CompanyRepository
+
+  Drupal\puls_storage\Repository\DictionaryManager: ~
+  puls_storage.dictionary_manager:
+    alias: Drupal\puls_storage\Repository\DictionaryManager

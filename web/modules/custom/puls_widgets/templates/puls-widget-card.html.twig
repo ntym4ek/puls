@@ -1,0 +1,203 @@
+{#
+/**
+ * @file
+ * Универсальная карточка BI-виджета портала «Пульс».
+ */
+#}
+
+{% set span_class = col_span > 1 ? ' puls-widget--span-' ~ col_span : '' %}
+<article
+  class="b11-card puls-widget{{ span_class }}"
+  data-puls-widget
+  data-widget-id="{{ widget_id }}"
+  data-company-id="{{ company_id }}"
+  data-period-date="{{ period_date }}"
+  data-year="{{ year }}"
+  data-month="{{ month }}"
+  data-widget-title="{{ title }}"
+>
+  <header class="b11-card__header puls-widget__header">
+    <div class="puls-widget__heading">
+      <div class="puls-widget__title-row">
+        <h3 class="puls-widget__title">{{ title }}</h3>
+        {% if badge %}
+          {{ include('base11:badge', {
+            text: badge,
+            variant: 'neutral',
+            size: 'sm',
+            pill: true
+          }, with_context = false) }}
+        {% endif %}
+        {% if data_source %}
+          <span class="puls-widget__source">
+            <span
+              class="puls-source puls-source--{{ data_source.kind }}"
+              tabindex="0"
+              aria-label="{{ data_source.tooltip_text }}"
+            >
+              <span class="puls-source__dot" aria-hidden="true"></span>
+              <span class="puls-source__label">{{ data_source.label }}</span>
+              {% if data_source.details %}
+                <span class="puls-source__tooltip" role="tooltip">
+                  {% for line in data_source.details %}
+                    <span class="puls-source__tooltip-line">{{ line }}</span>
+                  {% endfor %}
+                </span>
+              {% endif %}
+            </span>
+          </span>
+        {% endif %}
+      </div>
+      {% if subtitle %}
+        <div class="puls-widget__subtitle">{{ subtitle }}</div>
+      {% endif %}
+    </div>
+
+    <div class="puls-widget__toolbar">
+      {% if allow_mode_switch %}
+        <div class="b11-segmented puls-widget__mode-switch" role="group" aria-label="Режим отображения">
+          <button
+            type="button"
+            class="b11-segmented__item{% if default_mode == 'chart' %} is-active{% endif %}"
+            data-puls-mode-btn="chart"
+          >
+            График
+          </button>
+          <button
+            type="button"
+            class="b11-segmented__item{% if default_mode == 'table' %} is-active{% endif %}"
+            data-puls-mode-btn="table"
+          >
+            Таблица
+          </button>
+        </div>
+      {% endif %}
+
+      <div class="puls-widget__actions">
+        {% if has_manual %}
+          <button
+            type="button"
+            class="button button--outline button--sm puls-widget__btn"
+            data-puls-manual-open
+            title="Ручной ввод или вставка из Excel"
+          >
+            {{ icon('base11', 'copy', { size: 15 }) }}
+            <span>Ввод</span>
+          </button>
+        {% endif %}
+
+        {% if can_edit %}
+          <button
+            type="button"
+            class="button button--outline button--sm puls-widget__btn"
+            data-puls-note-open
+            title="Добавить или изменить примечание аналитика"
+          >
+            {{ icon('base11', 'info', { size: 15 }) }}
+            <span>Заметка</span>
+          </button>
+        {% endif %}
+
+        {% if export_xlsx_url %}
+          <a
+            class="button button--outline button--sm puls-widget__btn"
+            href="{{ export_xlsx_url }}"
+            title="Скачать данные таблицы в формате Excel (.xlsx)"
+          >
+            {{ icon('base11', 'download', { size: 15 }) }}
+            <span>XLSX</span>
+          </a>
+        {% endif %}
+
+        {% if has_chart and export_png %}
+          <button
+            type="button"
+            class="button button--outline button--sm puls-widget__btn"
+            data-b11-chart-export="{{ chart_id }}"
+            data-b11-chart-filename="{{ widget_id|replace({'.': '-'}) }}-{{ period_date }}"
+            title="Сохранить график как PNG"
+          >
+            {{ icon('base11', 'download', { size: 15 }) }}
+            <span>PNG</span>
+          </button>
+        {% endif %}
+
+        {% if lineage_button %}
+          {{ lineage_button }}
+        {% endif %}
+
+        {% if col_span == 1 %}
+          <button
+            type="button"
+            class="button button--outline button--sm puls-icon-btn puls-widget__expand-btn"
+            data-puls-expand-btn
+            aria-pressed="false"
+            title="Развернуть на всю ширину"
+            aria-label="Развернуть на всю ширину"
+          >
+            <span class="puls-widget__expand-icon puls-widget__expand-icon--open">{{ icon('base11', 'maximize', { size: 15 }) }}</span>
+            <span class="puls-widget__expand-icon puls-widget__expand-icon--close" aria-hidden="true">
+              <svg class="b11-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 14 10 14 10 20"/>
+                <polyline points="20 10 14 10 14 4"/>
+                <line x1="14" y1="10" x2="21" y2="3"/>
+                <line x1="3" y1="21" x2="10" y2="14"/>
+              </svg>
+            </span>
+          </button>
+        {% endif %}
+
+        <button
+          type="button"
+          class="button button--outline button--sm puls-icon-btn puls-widget__fav-btn{% if is_favorite %} is-active{% endif %}"
+          data-puls-favorite-btn
+          aria-pressed="{{ is_favorite ? 'true' : 'false' }}"
+          title="Добавить или убрать из избранного"
+          aria-label="Добавить или убрать из избранного"
+        >
+          {{ icon('base11', is_favorite ? 'star-filled' : 'star', { size: 15 }) }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="b11-card__body puls-widget__body">
+    {% if summary_strip %}
+      <div class="puls-widget__summary-strip">
+        {{ summary_strip }}
+      </div>
+    {% endif %}
+
+    {% if has_chart %}
+      <div
+        class="puls-widget__pane puls-widget__pane--chart"
+        data-puls-pane="chart"
+        {% if allow_mode_switch and default_mode != 'chart' %} hidden{% endif %}
+      >
+        <div
+          id="{{ chart_id }}"
+          class="b11-chart"
+          data-b11-chart-config="{{ chart_config_json|e('html_attr') }}"
+          style="--b11-chart-height: {{ chart_height }};"
+        >
+          <div class="b11-chart__canvas"></div>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if has_table %}
+      <div
+        class="puls-widget__pane puls-widget__pane--table"
+        data-puls-pane="table"
+        {% if allow_mode_switch and default_mode != 'table' %} hidden{% endif %}
+      >
+        {{ table }}
+      </div>
+    {% endif %}
+  </div>
+
+  <footer class="b11-card__footer puls-widget__note" data-puls-note-box{% if not note_html %} hidden{% endif %}>
+    <div class="puls-widget__note-label">Примечание аналитика{% if note_author or note_updated %} ({{ note_author }}{% if note_author and note_updated %}, {% endif %}{{ note_updated }}){% endif %}:</div>
+    <div class="puls-widget__note-body" data-puls-note-content>{{ note_html|raw }}</div>
+  </footer>
+</article>

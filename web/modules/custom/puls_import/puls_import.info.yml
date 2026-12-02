@@ -1,0 +1,8 @@
+name: 'Puls 1C Import'
+type: module
+description: 'Декларативный конвейер импорта JSON-выгрузок из 1С (справочники, аналитические витрины, банковские выписки, остатки, цены КНР, регистрации СЗР).'
+package: Puls
+core_version_requirement: '^11'
+dependencies:
+  - puls:puls_storage
+  - puls:puls_core

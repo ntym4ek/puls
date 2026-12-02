@@ -1,0 +1,8 @@
+name: 'Puls Widgets'
+type: module
+description: 'Универсальный движок BI-виджетов портала Пульс: ECharts, заметки аналитика, модальный ввод из Excel и экспорт XLSX/CSV/PNG.'
+package: 'Puls'
+core_version_requirement: ^11
+dependencies:
+  - puls_storage:puls_storage
+  - puls_core:puls_core

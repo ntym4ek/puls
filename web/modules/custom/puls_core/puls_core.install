@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @file
+ * Схема таблиц прав доступа белого списка и начальная настройка ролей puls_core.
+ */
+
+use Drupal\user\Entity\Role;
+
+//<editor-fold defaultstate="collapsed" desc="Описание: модель прав доступа белого списка puls_core">
+// Назначение: система использует ровно 3 рабочие роли Drupal (authenticated, analyst, administrator),
+// а персональный доступ к предприятиям и отдельным графикам задаётся исключительно прямыми записями
+// в таблицах puls_user_company и puls_user_widget по принципу «закрыто всё, что не разрешено».
+//</editor-fold>
+
+/**
+ * Реализует hook_schema().
+ */
+function puls_core_schema(): array {
+  $schema = [];
+
+  $schema['puls_user_company'] = [
+    'description' => 'Белый список разрешённых пользователю предприятий и бизнес-контекстов.',
+    'fields' => [
+      'uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['uid', 'company_id'],
+    'indexes' => [
+      'idx_company' => ['company_id'],
+    ],
+  ];
+
+  $schema['puls_user_widget'] = [
+    'description' => 'Белый список разрешённых пользователю графиков и таблиц (по ID виджета).',
+    'fields' => [
+      'uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'widget_id' => ['type' => 'varchar', 'length' => 96, 'not null' => TRUE, 'default' => ''],
+    ],
+    'primary key' => ['uid', 'widget_id'],
+    'indexes' => [
+      'idx_widget' => ['widget_id'],
+    ],
+  ];
+
+  $schema['puls_user_favorite'] = [
+    'description' => 'Персональное избранное пользователя на стартовом экране Сводки.',
+    'fields' => [
+      'uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'widget_id' => ['type' => 'varchar', 'length' => 96, 'not null' => TRUE, 'default' => ''],
+      'sort_order' => ['type' => 'int', 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['uid', 'widget_id'],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Реализует hook_install().
+ *
+ * Настраивает тройку системных ролей (authenticated, analyst, administrator)
+ * и стартовый маршрут главной страницы /dashboard.
+ */
+function puls_core_install(): void {
+  // 1. Базовая роль авторизованного сотрудника.
+  if ($auth_role = Role::load('authenticated')) {
+    $auth_role->grantPermission('view puls dashboard');
+    $auth_role->save();
+  }
+
+  // 2. Роль «Аналитик / Редактор» с правом ручного ввода показателей.
+  $analyst = Role::load('analyst');
+  if (!$analyst) {
+    $analyst = Role::create([
+      'id' => 'analyst',
+      'label' => 'Аналитик / Редактор',
+      'weight' => 2,
+    ]);
+  }
+  $analyst->grantPermission('view puls dashboard');
+  $analyst->grantPermission('edit puls manual data');
+  $analyst->save();
+
+  // 3. Удаляем штатную роль блога content_editor, если к ней не привязаны пользователи.
+  if ($editor_role = Role::load('content_editor')) {
+    $assigned = \Drupal::database()->select('user__roles', 'ur')
+      ->condition('roles_target_id', 'content_editor')
+      ->countQuery()
+      ->execute()
+      ->fetchField();
+    if ((int) $assigned === 0) {
+      $editor_role->delete();
+    }
+  }
+
+  // 4. Назначаем /dashboard стартовой страницей сайта.
+  \Drupal::configFactory()
+    ->getEditable('system.site')
+    ->set('page.front', '/dashboard')
+    ->save();
+}
+
+/**
+ * Выдаёт доступ к новым виджетам наценки пользователям с правом на sales.margin_analysis.
+ */
+function puls_core_update_10001(): string {
+  $database = \Drupal::database();
+  $uids = $database->select('puls_user_widget', 'uw')
+    ->fields('uw', ['uid'])
+    ->condition('uw.widget_id', 'sales.margin_analysis')
+    ->execute()
+    ->fetchCol();
+
+  $new_widgets = [
+    'sales.margin_clients_structure',
+    'sales.margin_nomenclature',
+    'sales.margin_nomenclature_structure',
+  ];
+
+  $updated = 0;
+  foreach ($uids as $uid) {
+    foreach ($new_widgets as $wid) {
+      $database->merge('puls_user_widget')
+        ->keys([
+          'uid' => (int) $uid,
+          'widget_id' => $wid,
+        ])
+        ->execute();
+    }
+    $updated++;
+  }
+
+  return sprintf('Права на новые виджеты наценки выданы для %d пользователей.', $updated);
+}

@@ -1,0 +1,1020 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @file
+ * Схема плоских таблиц БД и начальное заполнение справочников модуля puls_storage.
+ */
+
+//<editor-fold defaultstate="collapsed" desc="Описание: архитектура плоских таблиц БД портала Puls">
+// Назначение: вместо сущностей ECK и таблиц field_data_* используется единая плоская SQL-схема
+// из 24 таблиц, разделённых на 3 группы:
+// 1) 11 отдельных таблиц справочников с изоляцией по (company_id, source_system) для 1С:ERP, 1С:Бухгалтерии и ручного ввода;
+// 2) 4 аналитические витрины фактов (puls_kpi_metric, puls_report_note, puls_trade_production, puls_cash_flow);
+// 3) 9 специализированных реестров (дебиторка по УПД, банковские выписки, остатки, цены КНР, регистрации СЗР, токены ТВ).
+//</editor-fold>
+
+/**
+ * Реализует hook_schema().
+ */
+function puls_storage_schema(): array {
+  $schema = [];
+
+  // =========================================================================
+  // 1. Отдельные плоские таблицы справочников
+  // =========================================================================
+
+  $schema['puls_company'] = [
+    'description' => 'Предприятия холдинга и выделенные бизнес-контексты (включая Joy Premium).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'code' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => ''],
+      'inn' => ['type' => 'varchar', 'length' => 16, 'not null' => FALSE],
+      'parent_company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'context_type' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'company'],
+      'name' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'short_name' => ['type' => 'varchar', 'length' => 128, 'not null' => TRUE, 'default' => ''],
+      'season_start_month' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+      'history_start_year' => ['type' => 'int', 'size' => 'small', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 2020],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'sort_order' => ['type' => 'int', 'not null' => TRUE, 'default' => 0],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'uniq_code' => ['code'],
+    ],
+    'indexes' => [
+      'idx_inn' => ['inn'],
+      'idx_active_sort' => ['is_active', 'sort_order'],
+    ],
+  ];
+
+  $schema['puls_region'] = [
+    'description' => 'Справочник регионов с иерархией по parent_id.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'parent_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'source_system' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'erp'],
+      'external_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'name' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_src_ext' => ['source_system', 'external_id'],
+      'idx_parent' => ['parent_id'],
+      'idx_legacy' => ['legacy_tid'],
+    ],
+  ];
+
+  $schema['puls_client'] = [
+    'description' => 'Справочник контрагентов (изоляция по предприятию и базе-источнику 1С).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'source_system' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'erp'],
+      'external_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'name' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'inn' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => ''],
+      'client_group' => ['type' => 'varchar', 'length' => 128, 'not null' => TRUE, 'default' => ''],
+      'region_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_comp_src_ext' => ['company_id', 'source_system', 'external_id'],
+      'idx_comp_ext' => ['company_id', 'external_id'],
+      'idx_comp_active' => ['company_id', 'is_active'],
+      'idx_inn' => ['inn'],
+      'idx_legacy' => ['legacy_tid'],
+    ],
+  ];
+
+  $schema['puls_nomenclature'] = [
+    'description' => 'Справочник номенклатуры (изоляция по предприятию и базе-источнику 1С).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'source_system' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'erp'],
+      'external_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'artikul' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'name' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'unit' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => ''],
+      'nds' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => ''],
+      'nom_type' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'client_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_excluded' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_comp_src_ext' => ['company_id', 'source_system', 'external_id'],
+      'idx_comp_src_art' => ['company_id', 'source_system', 'artikul'],
+      'idx_comp_ext' => ['company_id', 'external_id'],
+      'idx_comp_art' => ['company_id', 'artikul'],
+      'idx_comp_type' => ['company_id', 'nom_type'],
+      'idx_legacy' => ['legacy_tid'],
+    ],
+  ];
+
+  $schema['puls_direction'] = [
+    'description' => 'Справочник направлений деятельности (ERP, Бухгалтерия, ручной ввод).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'source_system' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'erp'],
+      'external_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'name' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'sort_order' => ['type' => 'int', 'not null' => TRUE, 'default' => 0],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_comp_src_ext' => ['company_id', 'source_system', 'external_id'],
+      'idx_legacy' => ['legacy_tid'],
+    ],
+  ];
+
+  $schema['puls_warehouse'] = [
+    'description' => 'Справочник складов.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'source_system' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'erp'],
+      'external_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'name' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_comp_src_ext' => ['company_id', 'source_system', 'external_id'],
+      'idx_legacy' => ['legacy_tid'],
+    ],
+  ];
+
+  $schema['puls_culture'] = [
+    'description' => 'Справочник сельскохозяйственных культур (для регистраций СЗР).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'source_system' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'erp'],
+      'external_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'name' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_src_ext' => ['source_system', 'external_id'],
+      'idx_legacy' => ['legacy_tid'],
+    ],
+  ];
+
+  $schema['puls_currency'] = [
+    'description' => 'Справочник валют.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'iso_code' => ['type' => 'varchar', 'length' => 8, 'not null' => TRUE, 'default' => ''],
+      'name' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'uniq_iso' => ['iso_code'],
+    ],
+    'indexes' => [
+      'idx_legacy' => ['legacy_tid'],
+    ],
+  ];
+
+  $schema['puls_outcome_category'] = [
+    'description' => 'Справочник статей расходов ДС.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'source_system' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'buh'],
+      'external_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'name' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_comp_src_ext' => ['company_id', 'source_system', 'external_id'],
+      'idx_legacy' => ['legacy_tid'],
+    ],
+  ];
+
+  $schema['puls_bdr_item'] = [
+    'description' => 'Справочник статей Бюджета доходов и расходов (БДР).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'parent_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'code' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => ''],
+      'name' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'sort_order' => ['type' => 'int', 'not null' => TRUE, 'default' => 0],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_parent_sort' => ['parent_id', 'sort_order'],
+      'idx_legacy' => ['legacy_tid'],
+    ],
+  ];
+
+  $schema['puls_bdds_item'] = [
+    'description' => 'Справочник статей Бюджета движения денежных средств (БДДС).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'parent_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'code' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => ''],
+      'name' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'sort_order' => ['type' => 'int', 'not null' => TRUE, 'default' => 0],
+      'legacy_tid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_parent_sort' => ['parent_id', 'sort_order'],
+      'idx_legacy' => ['legacy_tid'],
+    ],
+  ];
+
+  // =========================================================================
+  // 2. Аналитические витрины фактов
+  // =========================================================================
+
+  $schema['puls_kpi_metric'] = [
+    'description' => 'Универсальная витрина агрегированных KPI, бюджетов, долгов и ручных показателей.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'size' => 'big', 'unsigned' => TRUE, 'not null' => TRUE],
+      'metric_code' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'source_system' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'manual'],
+      'record_type' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'fact'],
+      'period_date' => ['type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => ''],
+      'dimension_type' => ['type' => 'varchar', 'length' => 32, 'not null' => TRUE, 'default' => ''],
+      'dimension_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'sub_key' => ['type' => 'varchar', 'length' => 191, 'not null' => TRUE, 'default' => ''],
+      'value_money' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+      'value_money_extra' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+      'value_units' => ['type' => 'numeric', 'precision' => 18, 'scale' => 4, 'not null' => TRUE, 'default' => 0],
+      'payload' => ['type' => 'text', 'size' => 'medium', 'not null' => FALSE],
+      'updated_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_lookup' => ['metric_code', 'company_id', 'period_date'],
+      'idx_src_type' => ['metric_code', 'source_system', 'record_type', 'period_date'],
+      'idx_dim' => ['dimension_type', 'dimension_id'],
+    ],
+  ];
+
+  $schema['puls_report_note'] = [
+    'description' => 'Текстовые комментарии аналитиков к виджетам и отчётам за период.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'widget_id' => ['type' => 'varchar', 'length' => 96, 'not null' => TRUE, 'default' => ''],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'period_date' => ['type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => ''],
+      'summary_html' => ['type' => 'text', 'size' => 'medium', 'not null' => TRUE],
+      'author_uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'updated_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'uniq_widget_comp_date' => ['widget_id', 'company_id', 'period_date'],
+    ],
+  ];
+
+  $schema['puls_trade_production'] = [
+    'description' => 'Витрина отгрузок, планов продаж, неоплаченных контрактов и выпуска продукции.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'size' => 'big', 'unsigned' => TRUE, 'not null' => TRUE],
+      'domain' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'ship'],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'source_system' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'erp'],
+      'record_type' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'fact'],
+      'record_date' => ['type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => ''],
+      'client_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'nom_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'direction_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'quantity' => ['type' => 'numeric', 'precision' => 18, 'scale' => 4, 'not null' => TRUE, 'default' => 0],
+      'amount' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+      'net_cost' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+      'is_toller' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_manual' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_lookup' => ['domain', 'company_id', 'source_system', 'record_type', 'record_date'],
+      'idx_dom_comp_date' => ['domain', 'company_id', 'record_date', 'record_type', 'source_system'],
+      'idx_nom' => ['nom_id'],
+      'idx_client' => ['client_id'],
+      'idx_dir' => ['direction_id'],
+    ],
+  ];
+
+  $schema['puls_cash_flow'] = [
+    'description' => 'Витрина прихода и расхода денежных средств (ERP, Бухгалтерия, ручной ввод).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'size' => 'big', 'unsigned' => TRUE, 'not null' => TRUE],
+      'flow_dir' => ['type' => 'varchar', 'length' => 8, 'not null' => TRUE, 'default' => 'in'],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'source_system' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'erp'],
+      'record_type' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'fact'],
+      'record_date' => ['type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => ''],
+      'client_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'direction_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'category_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'amount' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+      'is_manual' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_lookup' => ['flow_dir', 'company_id', 'source_system', 'record_type', 'record_date'],
+      'idx_dir_comp_date' => ['flow_dir', 'company_id', 'record_date', 'record_type', 'source_system'],
+      'idx_cat' => ['category_id'],
+      'idx_dir' => ['direction_id'],
+    ],
+  ];
+
+  // =========================================================================
+  // 3. Специализированные операционные реестры и токены ТВ
+  // =========================================================================
+
+  $schema['puls_debt_realization'] = [
+    'description' => 'Дебиторская задолженность по документам реализации, договорам и заказам.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'size' => 'big', 'unsigned' => TRUE, 'not null' => TRUE],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'client_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'contract_num' => ['type' => 'varchar', 'length' => 128, 'not null' => TRUE, 'default' => ''],
+      'contract_date' => ['type' => 'varchar', 'length' => 10, 'not null' => FALSE],
+      'order_num' => ['type' => 'varchar', 'length' => 128, 'not null' => TRUE, 'default' => ''],
+      'order_date' => ['type' => 'varchar', 'length' => 10, 'not null' => FALSE],
+      'doc_1c_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'doc_num' => ['type' => 'varchar', 'length' => 128, 'not null' => TRUE, 'default' => ''],
+      'doc_date' => ['type' => 'varchar', 'length' => 10, 'not null' => FALSE],
+      'due_date' => ['type' => 'varchar', 'length' => 10, 'not null' => FALSE],
+      'doc_amount' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+      'debt_amount' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+      'in_legal' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'imported_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_comp_client' => ['company_id', 'client_id'],
+      'idx_due_legal' => ['company_id', 'in_legal', 'due_date'],
+      'idx_doc1c' => ['doc_1c_id'],
+    ],
+  ];
+
+  $schema['puls_bank_doc'] = [
+    'description' => 'Реестр банковских выписок, кассы и депозитных остатков предприятий.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'size' => 'big', 'unsigned' => TRUE, 'not null' => TRUE],
+      'company_name' => ['type' => 'varchar', 'length' => 191, 'not null' => TRUE, 'default' => ''],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'doc_type' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 2],
+      'doc_date' => ['type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => ''],
+      'doc_timestamp' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'is_balance' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'income' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+      'outcome' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+      'agent' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'purpose' => ['type' => 'text', 'size' => 'normal', 'not null' => FALSE],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_date_comp_type' => ['doc_date', 'company_id', 'doc_type'],
+      'idx_comp_date' => ['company_id', 'doc_date'],
+    ],
+  ];
+
+  $schema['puls_remains'] = [
+    'description' => 'Партионные складские остатки с датами производства и сроками годности.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'size' => 'big', 'unsigned' => TRUE, 'not null' => TRUE],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'record_date' => ['type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => ''],
+      'exp_date' => ['type' => 'varchar', 'length' => 10, 'not null' => FALSE],
+      'warehouse_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'nom_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'quantity' => ['type' => 'numeric', 'precision' => 18, 'scale' => 4, 'not null' => TRUE, 'default' => 0],
+      'price' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_comp_date' => ['company_id', 'record_date'],
+      'idx_date_comp' => ['record_date', 'company_id'],
+      'idx_nom' => ['nom_id'],
+      'idx_wh' => ['warehouse_id'],
+    ],
+  ];
+
+  $schema['puls_analog_price'] = [
+    'description' => 'Мониторинг закупочных цен производителей в КНР и логистики.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'doc_1c_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'record_date' => ['type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => ''],
+      'nom_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'manufacturer' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'price' => ['type' => 'numeric', 'precision' => 18, 'scale' => 4, 'not null' => TRUE, 'default' => 0],
+      'delivery_china' => ['type' => 'numeric', 'precision' => 18, 'scale' => 4, 'not null' => TRUE, 'default' => 0],
+      'customs_tax' => ['type' => 'numeric', 'precision' => 18, 'scale' => 4, 'not null' => TRUE, 'default' => 0],
+      'delivery_russia' => ['type' => 'numeric', 'precision' => 18, 'scale' => 4, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_nom_date' => ['nom_id', 'record_date'],
+      'idx_doc' => ['doc_1c_id'],
+    ],
+  ];
+
+  $schema['puls_currency_rate'] = [
+    'description' => 'История курсов валют для пересчёта закупочных цен.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'rate_date' => ['type' => 'varchar', 'length' => 10, 'not null' => TRUE, 'default' => ''],
+      'currency_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'rate' => ['type' => 'numeric', 'precision' => 18, 'scale' => 6, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'uniq_date_curr' => ['rate_date', 'currency_id'],
+    ],
+  ];
+
+  $schema['puls_registration'] = [
+    'description' => 'Государственные регистрации препаратов СЗР (импортируются из 1С).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'external_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'base_reg_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'reg_type' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'base'],
+      'cert_number' => ['type' => 'varchar', 'length' => 128, 'not null' => TRUE, 'default' => ''],
+      'reg_number' => ['type' => 'varchar', 'length' => 128, 'not null' => TRUE, 'default' => ''],
+      'date_from' => ['type' => 'varchar', 'length' => 10, 'not null' => FALSE],
+      'date_to' => ['type' => 'varchar', 'length' => 10, 'not null' => FALSE],
+      'status' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'legacy_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_ext' => ['external_id'],
+      'idx_base' => ['base_reg_id'],
+      'idx_type_status' => ['reg_type', 'status'],
+      'idx_legacy' => ['legacy_id'],
+    ],
+  ];
+
+  $schema['puls_registration_nom'] = [
+    'description' => 'Связи регистраций СЗР с номенклатурой.',
+    'fields' => [
+      'reg_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'nom_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['reg_id', 'nom_id'],
+    'indexes' => [
+      'idx_nom' => ['nom_id'],
+    ],
+  ];
+
+  $schema['puls_registration_culture'] = [
+    'description' => 'Связи регистраций СЗР с культурами.',
+    'fields' => [
+      'reg_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'culture_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['reg_id', 'culture_id'],
+    'indexes' => [
+      'idx_culture' => ['culture_id'],
+    ],
+  ];
+
+  $schema['puls_kiosk_token'] = [
+    'description' => 'Токены бесшовной авторизации цеховых и офисных ТВ-экранов без сессий.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'device_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'screen_code' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'token_hash' => ['type' => 'varchar', 'length' => 128, 'not null' => TRUE, 'default' => ''],
+      'pairing_code' => ['type' => 'varchar', 'length' => 16, 'not null' => FALSE],
+      'label' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'allowed_ips' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+      'last_seen_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'created_by' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'created_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'uniq_device' => ['device_id'],
+    ],
+    'indexes' => [
+      'idx_token' => ['token_hash'],
+      'idx_pairing' => ['pairing_code'],
+      'idx_screen_active' => ['screen_code', 'is_active'],
+    ],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Реализует hook_install().
+ *
+ * Предзаполняет базовые бизнес-контексты предприятий KCCC GROUP и валюты.
+ */
+function puls_storage_install(): void {
+  $connection = \Drupal::database();
+
+  $companies = [
+    [
+      'code' => 'gk',
+      'inn' => NULL,
+      'parent_company_id' => 0,
+      'context_type' => 'holding',
+      'name' => 'Группа компаний KCCC GROUP',
+      'short_name' => 'Холдинг (ГК)',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 1046151,
+      'sort_order' => 10,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'td',
+      'inn' => '4312138026',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО ТД «КЧХК»',
+      'short_name' => 'Торговый Дом',
+      'season_start_month' => 10,
+      'history_start_year' => 2020,
+      'legacy_tid' => 196472,
+      'sort_order' => 20,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'ah',
+      'inn' => '4312128282',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО «КЧЗ «Агрохимикат»',
+      'short_name' => 'Агрохимикат',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 196471,
+      'sort_order' => 30,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'sm',
+      'inn' => '4312157861',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО «Смола»',
+      'short_name' => 'Смола',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 1044891,
+      'sort_order' => 40,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'st',
+      'inn' => '4312136043',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО «СТРАДА»',
+      'short_name' => 'СТРАДА',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 196473,
+      'sort_order' => 50,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'lb',
+      'inn' => '4312158375',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'KCCC Лубрикантс',
+      'short_name' => 'Лубрикантс',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 1042140,
+      'sort_order' => 70,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'ev',
+      'inn' => '4312157621',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО «ЭВА»',
+      'short_name' => 'ЭВА',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 1043398,
+      'sort_order' => 80,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'ig',
+      'inn' => '4312137752',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО «Интер Групп»',
+      'short_name' => 'Интер Групп',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 0,
+      'sort_order' => 90,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'rg',
+      'inn' => '4312138548',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО «Регион 43»',
+      'short_name' => 'Регион 43',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 0,
+      'sort_order' => 100,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'sl',
+      'inn' => '4312138570',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО «Стимул»',
+      'short_name' => 'Стимул',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 0,
+      'sort_order' => 110,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'sb',
+      'inn' => '431208616376',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ИП Сабреков',
+      'short_name' => 'ИП Сабреков',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 0,
+      'sort_order' => 120,
+      'is_active' => 1,
+    ],
+  ];
+
+  $inserted_ids = [];
+  foreach ($companies as $company) {
+    $existing = $connection->select('puls_company', 'c')
+      ->fields('c', ['id'])
+      ->condition('code', $company['code'])
+      ->execute()
+      ->fetchField();
+    if (!$existing) {
+      $inserted_ids[$company['code']] = (int) $connection->insert('puls_company')
+        ->fields($company)
+        ->execute();
+    }
+    else {
+      $inserted_ids[$company['code']] = (int) $existing;
+    }
+  }
+
+  // Направление Joy Premium внутри ООО «СТРАДА» выносится отдельным контекстом.
+  $jp_exists = $connection->select('puls_company', 'c')
+    ->fields('c', ['id'])
+    ->condition('code', 'jp')
+    ->execute()
+    ->fetchField();
+  if (!$jp_exists) {
+    $connection->insert('puls_company')
+      ->fields([
+        'code' => 'jp',
+        'inn' => NULL,
+        'parent_company_id' => $inserted_ids['st'] ?? 0,
+        'context_type' => 'direction',
+        'name' => 'Joy Premium (направление ООО «СТРАДА»)',
+        'short_name' => 'Joy Premium',
+        'season_start_month' => 1,
+        'history_start_year' => 2020,
+        'legacy_tid' => 0,
+        'sort_order' => 60,
+        'is_active' => 1,
+      ])
+      ->execute();
+  }
+
+  $currencies = [
+    ['iso_code' => 'RUB', 'name' => 'Российский рубль', 'legacy_tid' => 0],
+    ['iso_code' => 'CNY', 'name' => 'Китайский юань', 'legacy_tid' => 0],
+    ['iso_code' => 'USD', 'name' => 'Доллар США', 'legacy_tid' => 0],
+  ];
+  foreach ($currencies as $currency) {
+    $exists = $connection->select('puls_currency', 'cur')
+      ->fields('cur', ['id'])
+      ->condition('iso_code', $currency['iso_code'])
+      ->execute()
+      ->fetchField();
+    if (!$exists) {
+      $connection->insert('puls_currency')
+        ->fields($currency)
+        ->execute();
+    }
+  }
+}
+
+/**
+ * Добавляет поле ИНН в puls_client и нормализует источники направлений, метрику производства и домены.
+ */
+function puls_storage_update_11001(): string {
+  $connection = \Drupal::database();
+  $schema = $connection->schema();
+
+  // 1. Колонка inn и индекс idx_inn в справочнике контрагентов.
+  $inn_spec = [
+    'type' => 'varchar',
+    'length' => 32,
+    'not null' => TRUE,
+    'default' => '',
+  ];
+  $inn_added = FALSE;
+  if (!$schema->fieldExists('puls_client', 'inn')) {
+    $schema->addField('puls_client', 'inn', $inn_spec);
+    $inn_added = TRUE;
+  }
+  if (!$schema->indexExists('puls_client', 'idx_inn')) {
+    $schema->addIndex('puls_client', 'idx_inn', ['inn'], [
+      'fields' => [
+        'inn' => $inn_spec,
+      ],
+    ]);
+  }
+
+  // 2. Бухгалтерские направления с external_id, ранее перенесённые как erp, переводим в buh.
+  $dir_updated = (int) $connection->update('puls_direction')
+    ->fields(['source_system' => 'buh'])
+    ->condition('source_system', 'erp')
+    ->condition('external_id', '', '<>')
+    ->execute();
+
+  // 3. Перевод метрики производства по направлениям на гибридную схему (план ERP + факт ручной).
+  $prod_plan_updated = (int) $connection->update('puls_kpi_metric')
+    ->fields([
+      'metric_code' => 'production.by_directions',
+      'source_system' => 'erp',
+    ])
+    ->condition('metric_code', 'manual.production_by_directions')
+    ->condition('record_type', 'plan')
+    ->execute();
+
+  $prod_fact_updated = (int) $connection->update('puls_kpi_metric')
+    ->fields([
+      'metric_code' => 'production.by_directions',
+      'source_system' => 'manual',
+    ])
+    ->condition('metric_code', 'manual.production_by_directions')
+    ->condition('record_type', 'fact')
+    ->execute();
+
+  $prod_other_updated = (int) $connection->update('puls_kpi_metric')
+    ->fields(['metric_code' => 'production.by_directions'])
+    ->condition('metric_code', 'manual.production_by_directions')
+    ->execute();
+
+  // 4. Нормализация некорректных имён доменов в витрине отгрузок и производства.
+  $domain_map = [
+    'prod_clients' => 'prod_client',
+    'production' => 'prod',
+    'plan' => 'prod_plan',
+    'accounts' => 'ship',
+  ];
+  $domains_fixed = 0;
+  foreach ($domain_map as $old_domain => $new_domain) {
+    $domains_fixed += (int) $connection->update('puls_trade_production')
+      ->fields(['domain' => $new_domain])
+      ->condition('domain', $old_domain)
+      ->execute();
+  }
+
+  return sprintf(
+    'Схема обновлена: puls_client.inn=%s, направлений переведено в buh=%d, production.by_directions=%d, исправлено доменов=%d.',
+    $inn_added ? 'добавлено' : 'уже было',
+    $dir_updated,
+    $prod_plan_updated + $prod_fact_updated + $prod_other_updated,
+    $domains_fixed,
+  );
+}
+
+/**
+ * Добавляет 4 компании холдинга (ig, rg, sl, sb), обновляет индексы и очищает устаревшие остатки.
+ */
+function puls_storage_update_11002(): string {
+  $connection = \Drupal::database();
+  $schema = $connection->schema();
+  $schema_def = puls_storage_schema();
+
+  // 1. Добавляем недостающие предприятия холдинга (ig, rg, sl, sb).
+  $new_companies = [
+    [
+      'code' => 'ig',
+      'inn' => '4312137752',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО «Интер Групп»',
+      'short_name' => 'Интер Групп',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 0,
+      'sort_order' => 90,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'rg',
+      'inn' => '4312138548',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО «Регион 43»',
+      'short_name' => 'Регион 43',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 0,
+      'sort_order' => 100,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'sl',
+      'inn' => '4312138570',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ООО «Стимул»',
+      'short_name' => 'Стимул',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 0,
+      'sort_order' => 110,
+      'is_active' => 1,
+    ],
+    [
+      'code' => 'sb',
+      'inn' => '431208616376',
+      'parent_company_id' => 0,
+      'context_type' => 'company',
+      'name' => 'ИП Сабреков',
+      'short_name' => 'ИП Сабреков',
+      'season_start_month' => 1,
+      'history_start_year' => 2020,
+      'legacy_tid' => 0,
+      'sort_order' => 120,
+      'is_active' => 1,
+    ],
+  ];
+
+  $added_companies = 0;
+  foreach ($new_companies as $company) {
+    $exists = $connection->select('puls_company', 'c')
+      ->fields('c', ['id'])
+      ->condition('code', $company['code'])
+      ->execute()
+      ->fetchField();
+    if (!$exists) {
+      $connection->insert('puls_company')
+        ->fields($company)
+        ->execute();
+      $added_companies++;
+    }
+  }
+
+  // 2. Корректируем устаревший legacy_tid для контекста ГК (1046138 -> 1046151).
+  $gk_tid_fixed = (int) $connection->update('puls_company')
+    ->fields(['legacy_tid' => 1046151])
+    ->condition('code', 'gk')
+    ->condition('legacy_tid', 1046138)
+    ->execute();
+
+  // 3. Добавляем недостающие составные индексы и перестраиваем idx_date_comp_type в puls_bank_doc.
+  $indexes_added = 0;
+  $index_targets = [
+    'puls_client' => ['idx_comp_ext'],
+    'puls_nomenclature' => ['idx_comp_ext', 'idx_comp_art'],
+    'puls_trade_production' => ['idx_dom_comp_date'],
+    'puls_cash_flow' => ['idx_dir_comp_date'],
+    'puls_remains' => ['idx_date_comp'],
+  ];
+  foreach ($index_targets as $table => $index_names) {
+    if (!$schema->tableExists($table)) {
+      continue;
+    }
+    foreach ($index_names as $index_name) {
+      if (!$schema->indexExists($table, $index_name)) {
+        $schema->addIndex(
+          $table,
+          $index_name,
+          $schema_def[$table]['indexes'][$index_name],
+          $schema_def[$table]
+        );
+        $indexes_added++;
+      }
+    }
+  }
+
+  if ($schema->tableExists('puls_bank_doc')) {
+    if ($schema->indexExists('puls_bank_doc', 'idx_date_comp_type')) {
+      $schema->dropIndex('puls_bank_doc', 'idx_date_comp_type');
+    }
+    $schema->addIndex(
+      'puls_bank_doc',
+      'idx_date_comp_type',
+      $schema_def['puls_bank_doc']['indexes']['idx_date_comp_type'],
+      $schema_def['puls_bank_doc']
+    );
+    $indexes_added++;
+  }
+
+  // 4. Перепривязка банковских выписок с company_id = 0 к справочнику puls_company.
+  /** @var \Drupal\puls_storage\Repository\CompanyRepository $company_repo */
+  $company_repo = \Drupal::service('puls_storage.company_repository');
+  $company_repo->resetCache();
+
+  $bank_backfilled = 0;
+  if ($schema->tableExists('puls_bank_doc')) {
+    $unmapped_names = $connection->query(
+      "SELECT DISTINCT company_name FROM {puls_bank_doc} WHERE company_id = 0 AND company_name <> ''"
+    )->fetchCol();
+    foreach ($unmapped_names as $raw_name) {
+      $resolved = $company_repo->resolveByName((string) $raw_name);
+      if ($resolved) {
+        $bank_backfilled += (int) $connection->update('puls_bank_doc')
+          ->fields([
+            'company_id' => (int) $resolved->id,
+            'company_name' => mb_substr((string) $resolved->name, 0, 191, 'UTF-8'),
+          ])
+          ->condition('company_id', 0)
+          ->condition('company_name', (string) $raw_name)
+          ->execute();
+      }
+    }
+  }
+
+  // 5. Очистка устаревших дат складских остатков (оставляем последний срез на компанию) и битых exp_date.
+  $remains_deleted = 0;
+  $exp_dates_cleaned = 0;
+  if ($schema->tableExists('puls_remains')) {
+    $max_dates = $connection->query(
+      'SELECT company_id, MAX(record_date) AS max_date FROM {puls_remains} GROUP BY company_id'
+    )->fetchAll();
+    foreach ($max_dates as $row) {
+      $max_date = trim((string) ($row->max_date ?? ''));
+      if ($max_date !== '') {
+        $remains_deleted += (int) $connection->delete('puls_remains')
+          ->condition('company_id', (int) $row->company_id)
+          ->condition('record_date', $max_date, '<')
+          ->execute();
+      }
+    }
+    $exp_dates_cleaned = (int) $connection->update('puls_remains')
+      ->fields(['exp_date' => NULL])
+      ->where("exp_date IS NOT NULL AND (exp_date > '2050-12-31' OR exp_date < '1990-01-01')")
+      ->execute();
+  }
+
+  // 6. Очистка битых ссылок 1С в единицах измерения номенклатуры.
+  $units_cleaned = 0;
+  if ($schema->tableExists('puls_nomenclature')) {
+    $units_cleaned = (int) $connection->update('puls_nomenclature')
+      ->fields(['unit' => ''])
+      ->condition('unit', '%<Объект не найден>%', 'LIKE')
+      ->execute();
+  }
+
+  return sprintf(
+    'Обновление 11002 завершено: добавлено компаний=%d, исправлен gk.legacy_tid=%d, индексов=%d, выписок перепривязано=%d, удалено старых остатков=%d, очищено exp_date=%d, unit=%d.',
+    $added_companies,
+    $gk_tid_fixed,
+    $indexes_added,
+    $bank_backfilled,
+    $remains_deleted,
+    $exp_dates_cleaned,
+    $units_cleaned,
+  );
+}

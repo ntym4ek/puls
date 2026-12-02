@@ -1,0 +1,20 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\puls_tracker\Access\TrackerAccessCheck: ~
+  puls_tracker.access_check:
+    alias: Drupal\puls_tracker\Access\TrackerAccessCheck
+
+  Drupal\puls_tracker\Service\QrCodeSvgGenerator: ~
+  puls_tracker.qr_generator:
+    alias: Drupal\puls_tracker\Service\QrCodeSvgGenerator
+
+  Drupal\puls_tracker\Service\TrackerService: ~
+  puls_tracker.service:
+    alias: Drupal\puls_tracker\Service\TrackerService
+
+  Drupal\puls_tracker\Service\TrackerMigrator: ~
+  puls_tracker.migrator:
+    alias: Drupal\puls_tracker\Service\TrackerMigrator

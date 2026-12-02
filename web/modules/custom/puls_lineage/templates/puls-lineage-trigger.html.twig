@@ -1,0 +1,26 @@
+{#<editor-fold defaultstate="collapsed" desc="Описание: кнопка-триггер инспектора источников данных виджета (только для админа)">#}
+{#
+/**
+ * @file
+ * Кнопка открытия диагностики Data Lineage в карточке виджета или над KPI-полосой.
+ */
+#}
+
+{% set is_kpi = variant == 'kpi' %}
+<button
+  type="button"
+  class="button button--outline button--sm {{ is_kpi ? 'puls-lineage-kpi-btn' : 'puls-icon-btn puls-widget__lineage-btn' }}"
+  data-puls-lineage-open
+  data-widget-id="{{ widget_id }}"
+  data-widget-title="{{ widget_title }}"
+  data-company-id="{{ company_id }}"
+  data-year="{{ year }}"
+  data-month="{{ month }}"
+  title="Источники данных, SQL и файлы импорта 1С ({{ widget_id }})"
+  aria-label="Источники данных ({{ widget_id }})"
+>
+  {{ icon('base11', 'wrench', { size: 15 }) }}
+  {% if is_kpi %}
+    <span>{{ label|default('Источники KPI') }}</span>
+  {% endif %}
+</button>

@@ -1,0 +1,3 @@
+[submodule "web/themes/base11"]
+	path = web/themes/base11
+	url = https://github.com/ntym4ek/base11.git

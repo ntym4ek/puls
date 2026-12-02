@@ -1,0 +1,341 @@
+{#
+/**
+ * @file
+ * Страница мониторинга и управления 1С-импортом v1 и HTTP Push API v2 (/admin/puls/import).
+ */
+#}
+
+<div class="puls-admin-page puls-import-page">
+  <div class="grid-auto puls-stat-strip" style="--b11-grid-min: 185px; --b11-grid-gap: 1rem;">
+    {{ include('base11:stat-card', {
+      label: 'Автоимпорт v1 (cron)',
+      value: stats.enabled ? 'Включён' : 'Выключен',
+      delta: 'В очереди: ' ~ stats.pending ~ ' (' ~ stats.exchange_uri ~ ')',
+      trend: stats.enabled ? 'up' : 'neutral',
+      icon: 'refresh'
+    }, with_context = false) }}
+    {{ include('base11:stat-card', {
+      label: 'HTTP Push API v2',
+      value: stats.api_v2_enabled ? (stats.secret_configured ? 'Готов к работе' : 'Нужен секрет') : 'Выключен',
+      delta: api_info.ingest_template,
+      trend: (stats.api_v2_enabled and stats.secret_configured) ? 'up' : 'down',
+      icon: 'inbox'
+    }, with_context = false) }}
+    {{ include('base11:stat-card', {
+      label: 'Успешно за 7 дней',
+      value: '' ~ stats.success_7d,
+      delta: 'Ошибок / отклонено: ' ~ stats.fail_7d,
+      trend: stats.fail_7d > 0 ? 'down' : 'up',
+      icon: 'check'
+    }, with_context = false) }}
+    {{ include('base11:stat-card', {
+      label: 'Карантин / SLA',
+      value: stats.open_quarantine ~ ' в карантине',
+      delta: 'Просрочено потоков SLA: ' ~ stats.sla_overdue,
+      trend: (stats.open_quarantine > 0 or stats.sla_overdue > 0) ? 'down' : 'neutral',
+      icon: 'warning'
+    }, with_context = false) }}
+  </div>
+
+  <div class="puls-import-grid">
+    <section class="b11-card puls-admin-card">
+      <header class="b11-card__header puls-admin-card__header">
+        <div>
+          <h2 class="puls-admin-card__title">Запуск и параметры конвейера</h2>
+          <p class="puls-admin-card__desc">Настройки файлового конвейера v1 и HTTP Push API v2.</p>
+        </div>
+        <div class="puls-table-actions">
+          <form method="post" action="{{ run_url }}?token={{ run_csrf_token }}">
+            <button type="submit" class="button button--primary button--sm">
+              {{ icon('base11', 'refresh', { size: 15 }) }}
+              <span>Запустить v1 сейчас</span>
+            </button>
+          </form>
+          <form method="post" action="{{ prune_url }}?token={{ prune_csrf_token }}">
+            <button type="submit" class="button button--sm">
+              <span>Очистить архивы</span>
+            </button>
+          </form>
+        </div>
+      </header>
+      <div class="b11-card__body">
+        {{ settings_form }}
+      </div>
+    </section>
+
+    <section class="b11-card puls-admin-card">
+      <header class="b11-card__header">
+        <div>
+          <h2 class="puls-admin-card__title">Ручная загрузка JSON-выгрузки</h2>
+          <p class="puls-admin-card__desc">Поддерживает старые файлы scrum_*.json (v1) и новый конверт v2 (включая Dry-Run).</p>
+        </div>
+      </header>
+      <div class="b11-card__body">
+        {{ upload_form }}
+
+        <div class="puls-import-api-box">
+          <p class="puls-import-api-box__title">Подключение 1С к HTTP Push API v2:</p>
+          <ul class="puls-import-api-box__list">
+            <li>Проверка связи: <code>GET {{ api_info.base_url }}{{ api_info.health_url }}</code></li>
+            <li>Приём пакета: <code>POST {{ api_info.base_url }}{{ api_info.ingest_template }}</code> (поддержка <code>gzip</code> и <code>?dry_run=1</code>)</li>
+            <li>Контракты JSON Schema: <a href="{{ api_info.schemas_url }}" target="_blank"><code>{{ api_info.schemas_url }}</code></a></li>
+            <li>Авторизация: <code>Authorization: Bearer &lt;secret&gt;</code> или HMAC-SHA256 (<code>X-Puls-Timestamp</code>, <code>X-Puls-Signature</code>)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  {% if quarantine_rows|length > 0 %}
+    <section class="b11-card puls-admin-card">
+      <header class="b11-card__header">
+        <div>
+          <h2 class="puls-admin-card__title">Карантин проблемных строк ({{ quarantine_rows|length }})</h2>
+          <p class="puls-admin-card__desc">Строки из пакетов v2, отсеянные валидатором (битые ссылки 1С, невалидные даты, пропуски полей).</p>
+        </div>
+      </header>
+      <div class="b11-card__body">
+        <div class="table-responsive">
+          <table class="b11-table b11-table--striped b11-table--sm puls-table">
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th>Поток</th>
+                <th>Batch ID</th>
+                <th class="puls-num">Стр.</th>
+                <th>Причина</th>
+                <th>Фрагмент JSON</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for q in quarantine_rows %}
+                <tr>
+                  <td>{{ q.time }}</td>
+                  <td><code>{{ q.stream_id }}</code></td>
+                  <td><code>{{ q.batch_id }}</code></td>
+                  <td class="puls-num tabular-nums">{{ q.row_index }}</td>
+                  <td>
+                    <span class="b11-badge b11-badge--danger b11-badge--sm">{{ q.reason_code }}</span>
+                    <div>{{ q.reason_message }}</div>
+                  </td>
+                  <td><code class="puls-import-json-preview">{{ q.row_json }}</code></td>
+                  <td>
+                    <div class="puls-table-actions">
+                      <form method="post" action="{{ q.resolve_url }}?token={{ q.resolve_token }}">
+                        <button type="submit" class="button button--sm">Решено</button>
+                      </form>
+                      <form method="post" action="{{ q.ignore_url }}?token={{ q.ignore_token }}">
+                        <button type="submit" class="button button--sm">Игнор</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="b11-card puls-admin-card">
+    <header class="b11-card__header puls-admin-card__header">
+      <div>
+        <h2 class="puls-admin-card__title">Журнал импорта (puls_import_log)</h2>
+        <p class="puls-admin-card__desc">Последние 100 операций обработки выгрузок v1 и API v2.</p>
+      </div>
+      <form method="get" class="puls-filter-bar__form">
+        <select name="protocol" class="form-select puls-filter-bar__select" onchange="this.form.submit()">
+          <option value="">v1 + v2</option>
+          <option value="v2"{% if filter_protocol == 'v2' %} selected{% endif %}>Только v2</option>
+          <option value="v1"{% if filter_protocol == 'v1' %} selected{% endif %}>Только v1</option>
+        </select>
+        <select name="status" class="form-select puls-filter-bar__select" onchange="this.form.submit()">
+          <option value="">Все статусы</option>
+          <option value="success"{% if filter_status == 'success' %} selected{% endif %}>Успешно</option>
+          <option value="unchanged"{% if filter_status == 'unchanged' %} selected{% endif %}>Без изменений</option>
+          <option value="fail"{% if filter_status == 'fail' %} selected{% endif %}>Ошибки</option>
+          <option value="stale_rejected"{% if filter_status == 'stale_rejected' %} selected{% endif %}>Устаревшие (409)</option>
+        </select>
+        <select name="stream" class="form-select puls-filter-bar__select" onchange="this.form.submit()">
+          <option value="">Все потоки</option>
+          {% for st in streams %}
+            <option value="{{ st.id }}"{% if filter_stream == st.id %} selected{% endif %}>{{ st.title }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </header>
+    <div class="b11-card__body">
+      {% if logs|length > 0 %}
+        <div class="table-responsive">
+          <table class="b11-table b11-table--striped b11-table--sm puls-table">
+            <thead>
+              <tr>
+                <th>Дата и время</th>
+                <th>Прот.</th>
+                <th>Поток</th>
+                <th>Файл / Batch</th>
+                <th>Статус</th>
+                <th class="puls-num">Записей</th>
+                <th class="puls-num">Карант.</th>
+                <th class="puls-num">Время</th>
+                <th>Результат / Дифф</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in logs %}
+                <tr>
+                  <td>{{ row.time }}</td>
+                  <td>
+                    <span class="b11-badge {{ row.protocol == 'v2' ? 'b11-badge--info' : 'b11-badge--neutral' }} b11-badge--sm">
+                      {{ row.protocol }}
+                    </span>
+                  </td>
+                  <td><code>{{ row.stream_id }}</code></td>
+                  <td>
+                    <code>{{ row.filename }}</code>
+                    {% if row.batch_id %}
+                      <div class="puls-import-submeta"><code>{{ row.batch_id }}</code></div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if row.status == 'success' %}
+                      <span class="b11-badge b11-badge--success b11-badge--sm">Успешно</span>
+                    {% elseif row.status == 'unchanged' %}
+                      <span class="b11-badge b11-badge--neutral b11-badge--sm">Без изм.</span>
+                    {% elseif row.status == 'stale_rejected' %}
+                      <span class="b11-badge b11-badge--warning b11-badge--sm">Устарел</span>
+                    {% else %}
+                      <span class="b11-badge b11-badge--danger b11-badge--sm">Ошибка</span>
+                    {% endif %}
+                  </td>
+                  <td class="puls-num tabular-nums">{{ row.records }}</td>
+                  <td class="puls-num tabular-nums">{{ row.quarantined }}</td>
+                  <td class="puls-num tabular-nums">{{ row.duration_ms }} мс</td>
+                  <td>
+                    <div>{{ row.message }}</div>
+                    {% if row.diff_summary %}
+                      <div class="puls-import-submeta">{{ row.diff_summary }}</div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if row.can_replay %}
+                      <form method="post" action="{{ row.replay_url }}?token={{ row.replay_token }}">
+                        <button type="submit" class="button button--sm">Повтор</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ include('base11:empty-state', {
+          title: 'Журнал импорта пока пуст',
+          description: 'Запустите конвейер v1, загрузите тестовый JSON-файл или отправьте пакет на API v2.',
+          icon: 'inbox'
+        }, with_context = false) }}
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="b11-card puls-admin-card">
+    <header class="b11-card__header">
+      <div>
+        <h2 class="puls-admin-card__title">Мониторинг свежести SLA и канонические потоки API v2 (16 потоков)</h2>
+        <p class="puls-admin-card__desc">Контролирует актуальность данных по каждому направлению независимо от протокола (v1 или v2).</p>
+      </div>
+    </header>
+    <div class="b11-card__body">
+      <div class="table-responsive">
+        <table class="b11-table b11-table--striped b11-table--sm puls-table">
+          <thead>
+            <tr>
+              <th>Поток v2</th>
+              <th>Назначение</th>
+              <th>Прот.</th>
+              <th class="puls-num">Регламент SLA</th>
+              <th class="puls-num">Возраст</th>
+              <th>Последний успех</th>
+              <th class="puls-num">Записей</th>
+              <th>Статус SLA</th>
+              <th>JSON Schema</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in sla_rows %}
+              <tr>
+                <td><code>{{ item.id }}</code></td>
+                <td>
+                  {{ item.title }}
+                  {% if item.legacy_streams|length > 0 %}
+                    <div class="puls-import-submeta">v1: {{ item.legacy_streams|join(', ') }}</div>
+                  {% endif %}
+                </td>
+                <td>{{ item.protocol }}</td>
+                <td class="puls-num tabular-nums">{{ item.sla_hours }} ч</td>
+                <td class="puls-num tabular-nums">{{ item.age_hours is not null ? item.age_hours ~ ' ч' : '—' }}</td>
+                <td>{{ item.last_success_formatted }}</td>
+                <td class="puls-num tabular-nums">{{ item.last_records }}</td>
+                <td>
+                  {% if item.status == 'ok' %}
+                    <span class="b11-badge b11-badge--success b11-badge--sm">В норме</span>
+                  {% elseif item.status == 'warning' %}
+                    <span class="b11-badge b11-badge--warning b11-badge--sm">Истекает</span>
+                  {% elseif item.status == 'overdue' %}
+                    <span class="b11-badge b11-badge--danger b11-badge--sm">Просрочен</span>
+                  {% else %}
+                    <span class="b11-badge b11-badge--neutral b11-badge--sm">Не загружался</span>
+                  {% endif %}
+                </td>
+                <td><a href="/api/v2/schemas/{{ item.id }}" target="_blank"><code>schema</code></a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="b11-card puls-admin-card">
+    <header class="b11-card__header">
+      <div>
+        <h2 class="puls-admin-card__title">Legacy-потоки файлового обмена v1 (26 масок scrum_*.json)</h2>
+        <p class="puls-admin-card__desc">Поддерживаются параллельно на время постепенного перевода процедур 1С на API v2.</p>
+      </div>
+    </header>
+    <div class="b11-card__body">
+      <div class="table-responsive">
+        <table class="b11-table b11-table--striped b11-table--sm puls-table">
+          <thead>
+            <tr>
+              <th>ID потока</th>
+              <th>Назначение</th>
+              <th>Очередь</th>
+              <th>Маска файла</th>
+              <th>Архив</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for st in streams %}
+              <tr>
+                <td><code>{{ st.id }}</code></td>
+                <td>{{ st.title }}</td>
+                <td>
+                  <span class="b11-badge {{ st.queue == 'first_queue' ? 'b11-badge--info' : 'b11-badge--neutral' }} b11-badge--sm">
+                    {{ st.queue }}
+                  </span>
+                </td>
+                <td><code>{{ st.mask }}</code></td>
+                <td><code>{{ st.archive }}</code></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>

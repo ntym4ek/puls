@@ -1,0 +1,172 @@
+{#
+/**
+ * @file
+ * Интерактивный реестр свидетельств государственной регистрации СЗР (/d/registrations).
+ */
+#}
+
+<div class="puls-registry" data-puls-registry="registrations" data-puls-tabs>
+  <div class="b11-filter-bar puls-registry__controls">
+    <div class="b11-filter-bar__group">
+      <form method="get" class="puls-filter-bar__form">
+        <input type="hidden" name="company" value="{{ company_code }}">
+        <input type="hidden" name="month" value="{{ month }}">
+        <input type="hidden" name="year" value="{{ year }}">
+        <select name="nom_id" class="form-select puls-filter-bar__select puls-filter-bar__select--wide" aria-label="Фильтр по препарату" onchange="this.form.submit()">
+          <option value="">Все препараты ({{ registry.nomenclatures|length }})</option>
+          {% for nid, nname in registry.nomenclatures %}
+            <option value="{{ nid }}"{% if registry.filter_nom_id == nid %} selected{% endif %}>{{ nname }}</option>
+          {% endfor %}
+        </select>
+      </form>
+
+      <input
+        type="search"
+        class="form-text puls-registry__search"
+        placeholder="Поиск: препарат, № свидетельства, культура..."
+        data-b11-table-search="#puls-reg-active-table"
+        aria-label="Поиск по реестру регистраций"
+      >
+    </div>
+
+    <div class="b11-filter-bar__group">
+      <div class="b11-segmented" role="tablist" aria-label="Категории регистраций">
+        <button type="button" class="b11-segmented__item is-active" data-puls-tab-btn="active" aria-selected="true">
+          Действующие ({{ registry.stats.active_count }})
+        </button>
+        <button type="button" class="b11-segmented__item" data-puls-tab-btn="extensions" aria-selected="false">
+          Продления и новые ({{ registry.stats.ext_count }})
+        </button>
+        <button type="button" class="b11-segmented__item" data-puls-tab-btn="additions" aria-selected="false">
+          Расширения ({{ registry.stats.add_count }})
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div data-puls-tab-pane="active">
+    <div class="puls-registry__subfilters">
+      <div class="b11-segmented" role="group" aria-label="Фильтр предупреждений">
+        <button type="button" class="b11-segmented__item is-active" data-puls-reg-filter="all">Все ({{ registry.stats.active_count }})</button>
+        <button type="button" class="b11-segmented__item" data-puls-reg-filter="alert:red">Критичные ({{ registry.stats.red_count }})</button>
+        <button type="button" class="b11-segmented__item" data-puls-reg-filter="alert:orange">Внимание ({{ registry.stats.orange_count }})</button>
+        <button type="button" class="b11-segmented__item" data-puls-reg-filter="alert:green">С продлением ({{ registry.stats.green_count }})</button>
+      </div>
+    </div>
+
+    {% if registry.active is empty %}
+      {{ include('base11:empty-state', {
+        title: 'Действующие свидетельства не найдены',
+        description: 'Попробуйте сбросить фильтр препарата.',
+        heading_level: 'h3',
+        variant: 'plain'
+      }, with_context = false) }}
+    {% else %}
+      <div class="table-responsive">
+        <table id="puls-reg-active-table" class="b11-table b11-table--striped b11-table--hover b11-table--sm puls-table">
+          <thead>
+            <tr>
+              <th>Препарат / Номенклатура</th>
+              <th>Свидетельство</th>
+              <th class="puls-num" data-sort="date">Действует до</th>
+              <th>Культуры</th>
+              <th>Статус / Сроки</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in registry.active %}
+              <tr data-filterable="1" data-alert-level="{{ row.alert_level }}">
+                <td><strong>{{ row.noms_text }}</strong></td>
+                <td>
+                  {{ row.cert_number ?: '—' }}
+                  {% if row.reg_number %}
+                    <div class="text-muted"><small>{{ row.reg_number }}</small></div>
+                  {% endif %}
+                </td>
+                <td class="puls-num tabular-nums" data-sort-value="{{ row.date_to_raw }}">{{ row.date_to }}</td>
+                <td>{{ row.cultures_text ?: '—' }}</td>
+                <td>
+                  {% if row.alert_level == 'red' %}
+                    {{ include('base11:badge', { text: row.alert_text, variant: 'danger', size: 'sm', pill: true }, with_context = false) }}
+                  {% elseif row.alert_level == 'orange' %}
+                    {{ include('base11:badge', { text: row.alert_text, variant: 'warning', size: 'sm', pill: true }, with_context = false) }}
+                  {% elseif row.alert_level == 'green' %}
+                    {{ include('base11:badge', { text: row.alert_text, variant: 'success', size: 'sm', pill: true }, with_context = false) }}
+                  {% else %}
+                    {{ include('base11:badge', { text: row.alert_text, variant: 'neutral', size: 'sm', pill: true }, with_context = false) }}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+
+  <div data-puls-tab-pane="extensions" hidden>
+    {% if registry.extensions is empty %}
+      {{ include('base11:empty-state', {
+        title: 'Продления и новые регистрации отсутствуют',
+        heading_level: 'h3',
+        variant: 'plain'
+      }, with_context = false) }}
+    {% else %}
+      <div class="table-responsive">
+        <table class="b11-table b11-table--striped b11-table--sm puls-table">
+          <thead>
+            <tr>
+              <th>Препарат / Номенклатура</th>
+              <th>Свидетельство</th>
+              <th class="puls-num">Период действия</th>
+              <th>Культуры</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in registry.extensions %}
+              <tr>
+                <td><strong>{{ row.noms_text }}</strong></td>
+                <td>{{ row.cert_number ?: row.reg_number ?: '—' }}</td>
+                <td class="puls-num tabular-nums">{{ row.date_from }} — {{ row.date_to }}</td>
+                <td>{{ row.cultures_text ?: '—' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+
+  <div data-puls-tab-pane="additions" hidden>
+    {% if registry.additions is empty %}
+      {{ include('base11:empty-state', {
+        title: 'Расширения регистраций отсутствуют',
+        heading_level: 'h3',
+        variant: 'plain'
+      }, with_context = false) }}
+    {% else %}
+      <div class="table-responsive">
+        <table class="b11-table b11-table--striped b11-table--sm puls-table">
+          <thead>
+            <tr>
+              <th>Препарат / Номенклатура</th>
+              <th>Свидетельство</th>
+              <th class="puls-num">Период действия</th>
+              <th>Культуры</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in registry.additions %}
+              <tr>
+                <td><strong>{{ row.noms_text }}</strong></td>
+                <td>{{ row.cert_number ?: row.reg_number ?: '—' }}</td>
+                <td class="puls-num tabular-nums">{{ row.date_from }} — {{ row.date_to }}</td>
+                <td>{{ row.cultures_text ?: '—' }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</div>

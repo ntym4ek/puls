@@ -1,0 +1,98 @@
+{#
+/**
+ * @file
+ * Детальная статистика переходов и QR-код ссылки (/admin/puls/tracker/{id}/stats).
+ */
+#}
+
+<div class="puls-admin-page puls-tracker-stats">
+  <div class="b11-filter-bar puls-tracker-stats__bar">
+    <div class="b11-filter-bar__group">
+      <a href="{{ back_url }}" class="button button--outline button--sm">← К списку ссылок</a>
+      <a href="{{ edit_url }}" class="button button--outline button--sm">Редактировать</a>
+      <a href="{{ export_url }}" class="button button--outline button--sm">Скачать XLSX</a>
+    </div>
+  </div>
+
+  <div class="grid-auto puls-stat-strip" style="--b11-grid-min: 190px; --b11-grid-gap: 1rem;">
+    {{ include('base11:stat-card', {
+      label: 'Всего переходов',
+      value: '' ~ link.clicks_count,
+      delta: 'Последний: ' ~ link.last_click,
+      trend: link.clicks_count > 0 ? 'up' : 'neutral'
+    }, with_context = false) }}
+    {{ include('base11:stat-card', {
+      label: 'За последние 30 дней',
+      value: '' ~ stats.last_30d,
+      delta: link.source_name ?: 'Источник не указан',
+      trend: 'neutral'
+    }, with_context = false) }}
+  </div>
+
+  <div class="puls-tracker-stats__grid">
+    <section class="b11-card puls-admin-card">
+      <header class="b11-card__header">
+        <div>
+          <h2 class="puls-admin-card__title">{{ link.title }} (#{{ link.id }})</h2>
+          <p class="puls-admin-card__desc">Короткий URL: <a href="/tracker/{{ link.id }}" target="_blank">{{ short_url }}</a> → {{ link.resolved_url }}</p>
+        </div>
+      </header>
+      <div class="b11-card__body">
+        <div
+          id="puls-tracker-clicks-chart"
+          class="b11-chart"
+          data-b11-chart-config="{{ chart_config_json|e('html_attr') }}"
+          style="--b11-chart-height: 280px;"
+        >
+          <div class="b11-chart__canvas"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="b11-card puls-admin-card">
+      <header class="b11-card__header">
+        <h2 class="puls-admin-card__title">QR-код для печати (SVG)</h2>
+      </header>
+      <div class="b11-card__body puls-qr-preview">
+        <img src="{{ qr_url }}" alt="QR-код для {{ short_url }}" width="180" height="180">
+        <a href="{{ qr_url }}?download=1" class="button button--primary button--sm">Скачать SVG</a>
+      </div>
+    </section>
+  </div>
+
+  <section class="b11-card puls-admin-card">
+    <header class="b11-card__header">
+      <h2 class="puls-admin-card__title">Последние 100 переходов</h2>
+    </header>
+    <div class="b11-card__body">
+      {% if stats.clicks is empty %}
+        {{ include('base11:empty-state', {
+          title: 'Переходы по этой ссылке пока не зафиксированы',
+          description: 'Перейдите по ' ~ short_url ~ ', чтобы проверить учёт кликов.',
+          variant: 'plain'
+        }, with_context = false) }}
+      {% else %}
+        <div class="table-responsive">
+          <table class="b11-table b11-table--striped b11-table--sm puls-table">
+            <thead>
+              <tr>
+                <th>Дата и время</th>
+                <th>Referer</th>
+                <th>User-Agent</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cl in stats.clicks %}
+                <tr>
+                  <td class="tabular-nums">{{ cl.time }}</td>
+                  <td>{{ cl.referer ?: 'Прямой переход' }}</td>
+                  <td>{{ cl.user_agent ?: '—' }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>

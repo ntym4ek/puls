@@ -1,0 +1,7 @@
+puls_migrate_d7.admin:
+  path: '/admin/puls/migrate'
+  defaults:
+    _form: '\Drupal\puls_migrate_d7\Form\MigrateAdminForm'
+    _title: 'Миграция из Drupal 7 и импорт бэкапа'
+  requirements:
+    _permission: 'administer puls portal'

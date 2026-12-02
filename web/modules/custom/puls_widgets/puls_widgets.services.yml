@@ -1,0 +1,24 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\puls_widgets\Chart\EChartsBuilder: ~
+  puls_widgets.echarts_builder:
+    alias: Drupal\puls_widgets\Chart\EChartsBuilder
+
+  Drupal\puls_widgets\Note\ReportNoteRepository: ~
+  puls_widgets.note_repository:
+    alias: Drupal\puls_widgets\Note\ReportNoteRepository
+
+  Drupal\puls_widgets\Manual\ManualMetricGridService: ~
+  puls_widgets.manual_grid:
+    alias: Drupal\puls_widgets\Manual\ManualMetricGridService
+
+  Drupal\puls_widgets\Export\SpreadsheetExporter: ~
+  puls_widgets.spreadsheet_exporter:
+    alias: Drupal\puls_widgets\Export\SpreadsheetExporter
+
+  Drupal\puls_widgets\Widget\WidgetCardBuilder: ~
+  puls_widgets.card_builder:
+    alias: Drupal\puls_widgets\Widget\WidgetCardBuilder

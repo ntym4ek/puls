@@ -1,0 +1,6 @@
+puls_migrate_d7.admin:
+  title: 'Миграция и импорт бэкапа D7'
+  description: 'Перенос пользователей, справочников, исторических данных из Drupal 7, импорт продакшен-дампов и сверка контрольных сумм.'
+  route_name: puls_migrate_d7.admin
+  parent: puls_core.admin_root
+  weight: 90

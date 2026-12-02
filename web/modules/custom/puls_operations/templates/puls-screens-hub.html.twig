@@ -1,0 +1,227 @@
+{#<editor-fold defaultstate="collapsed" desc="Шаблон единого хаба управления инфоэкранами и ТВ-устройствами (/screens)">#}
+{# Использует реальный SDC-компонент base11:card, base11:stat-card, base11:badge и классы .b11-table. #}
+{#</editor-fold>#}
+<div class="puls-admin-page puls-screens-hub">
+  <div class="grid-auto puls-stat-strip" style="--b11-grid-min: 200px; --b11-grid-gap: 1rem;">
+    {{ include('base11:stat-card', {
+      label: 'Доступно инфоэкранов',
+      value: '' ~ stats.screens_count|default(screens|length),
+      delta: 'По разрешённым предприятиям',
+      trend: 'neutral',
+      icon: 'tv'
+    }, with_context = false) }}
+    {{ include('base11:stat-card', {
+      label: 'Активных ТВ-устройств',
+      value: '' ~ stats.active_tokens|default(0),
+      delta: 'Всего записей: ' ~ stats.total_tokens|default(0),
+      trend: stats.active_tokens|default(0) > 0 ? 'up' : 'neutral',
+      icon: 'check'
+    }, with_context = false) }}
+    {{ include('base11:stat-card', {
+      label: 'Адрес подключения ТВ',
+      value: '/tv',
+      delta: 'Режим PIN-привязки без пароля',
+      trend: 'neutral',
+      icon: 'link'
+    }, with_context = false) }}
+  </div>
+
+  {% if generated_url %}
+    {% embed 'base11:card' with {
+      variant: 'default',
+      attributes: create_attribute({'class': ['puls-kiosk-alert'], 'role': 'status'})
+    } %}
+      {% block body %}
+        <div class="puls-kiosk-alert__body">
+          <div class="puls-kiosk-alert__content">
+            <strong>Защищённая ссылка для киоска создана (сохраните сейчас — сам токен в открытом виде больше не показывается):</strong>
+            <code class="puls-kiosk-alert__url">{{ generated_url }}</code>
+          </div>
+          <button type="button" class="button button--outline button--sm" data-puls-copy-url="{{ generated_url }}">
+            {{ icon('base11', 'copy', { size: 15 }) }}
+            <span>Копировать</span>
+          </button>
+        </div>
+      {% endblock %}
+    {% endembed %}
+  {% endif %}
+
+  <section class="puls-screens-hub__section">
+    <div class="puls-screens-hub__section-head">
+      <h2 class="puls-screens-hub__section-title">1. Доступные инфоэкраны</h2>
+      <p class="puls-screens-hub__section-desc">Предпросмотр и запуск полноэкранных дашбордов для телевизоров и цеховых мониторов.</p>
+    </div>
+
+    <div class="puls-screens-hub__cards">
+      {% for screen in screens %}
+        {% embed 'base11:card' with {
+          variant: 'default',
+          interactive: true,
+          attributes: create_attribute({'class': ['puls-screen-card']})
+        } %}
+          {% block header %}
+            <div class="puls-screen-card__title-wrap">
+              <div class="puls-screen-card__badges">
+                {{ include('base11:badge', {
+                  text: screen.company_name,
+                  variant: 'info',
+                  size: 'sm',
+                  pill: true
+                }, with_context = false) }}
+                {{ include('base11:badge', {
+                  text: 'Обновление: ' ~ screen.refresh_seconds ~ ' с',
+                  variant: 'neutral',
+                  size: 'sm'
+                }, with_context = false) }}
+              </div>
+              <h3 class="puls-screen-card__title">{{ screen.title }}</h3>
+            </div>
+          {% endblock %}
+
+          {% block body %}
+            <div class="puls-screen-card__body">
+              <p class="puls-screen-card__desc">{{ screen.subtitle }}</p>
+              {% if screen.categories is not empty %}
+                <div class="puls-screen-card__tags">
+                  {% for cat in screen.categories %}
+                    {{ include('base11:badge', {
+                      text: cat,
+                      variant: 'neutral',
+                      size: 'sm'
+                    }, with_context = false) }}
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          {% endblock %}
+
+          {% block footer %}
+            <div class="puls-screen-card__footer">
+              <code class="puls-screen-card__route">/sc/{{ screen.code }}</code>
+              <a class="button button--primary button--sm" href="{{ screen.preview_url }}" target="_blank" rel="noopener">
+                {{ icon('base11', 'play', { size: 15 }) }}
+                <span>Предпросмотр</span>
+              </a>
+            </div>
+          {% endblock %}
+        {% endembed %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="puls-screens-hub__section">
+    <div class="puls-screens-hub__section-head">
+      <h2 class="puls-screens-hub__section-title">2. Подключение нового ТВ-устройства</h2>
+      <p class="puls-screens-hub__section-desc">Выберите привязку по 6-значному PIN с экрана телевизора или выпустите постоянную защищённую ссылку.</p>
+    </div>
+
+    <div class="puls-screens-hub__forms">
+      {% embed 'base11:card' with {
+        variant: 'default',
+        attributes: create_attribute({'class': ['puls-admin-card']})
+      } %}
+        {% block header %}
+          <h3 class="puls-admin-card__title">Способ 1. Привязка по PIN-коду (/tv)</h3>
+          <p class="puls-admin-card__desc">
+            Откройте на телевизоре <code>{{ tv_url }}</code> и введите отображённый 6-значный код.
+          </p>
+        {% endblock %}
+        {% block body %}
+          {{ pair_form }}
+        {% endblock %}
+      {% endembed %}
+
+      {% embed 'base11:card' with {
+        variant: 'default',
+        attributes: create_attribute({'class': ['puls-admin-card']})
+      } %}
+        {% block header %}
+          <h3 class="puls-admin-card__title">Способ 2. Прямая ссылка (?k=…)</h3>
+          <p class="puls-admin-card__desc">
+            Создаёт постоянный URL вида <code>/sc/{code}?k=…</code> для автозапуска в браузере киоска.
+          </p>
+        {% endblock %}
+        {% block body %}
+          {{ direct_form }}
+        {% endblock %}
+      {% endembed %}
+    </div>
+  </section>
+
+  <section class="puls-screens-hub__section">
+    <div class="puls-screens-hub__section-head">
+      <h2 class="puls-screens-hub__section-title">3. Реестр подключённых ТВ-устройств</h2>
+      <p class="puls-screens-hub__section-desc">Контроль активности и отзыв доступа без сброса учётных записей пользователей.</p>
+    </div>
+
+    {% embed 'base11:card' with {
+      variant: 'default',
+      attributes: create_attribute({'class': ['puls-admin-card']})
+    } %}
+      {% block body %}
+        {% if tokens is not empty %}
+          <div class="table-responsive">
+            <table class="b11-table b11-table--striped b11-table--hover b11-table--sm puls-table">
+              <thead>
+                <tr>
+                  <th scope="col">Название / место</th>
+                  <th scope="col">Инфоэкран</th>
+                  <th scope="col">Ограничение IP</th>
+                  <th scope="col">Последняя активность</th>
+                  <th scope="col">Выдал</th>
+                  <th scope="col">Статус</th>
+                  <th scope="col">Действия</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in tokens %}
+                  <tr>
+                    <td><strong>{{ item.label }}</strong></td>
+                    <td>
+                      {{ item.screen_title }}
+                      <div><small class="text-muted"><code>/sc/{{ item.screen_code }}</code></small></div>
+                    </td>
+                    <td><code>{{ item.allowed_ips }}</code></td>
+                    <td class="tabular-nums">{{ item.last_seen }}</td>
+                    <td>{{ item.creator_name }}</td>
+                    <td>
+                      {% if item.is_active %}
+                        {{ include('base11:badge', {
+                          text: 'Активен',
+                          variant: 'success',
+                          size: 'sm'
+                        }, with_context = false) }}
+                      {% else %}
+                        {{ include('base11:badge', {
+                          text: 'Отозван',
+                          variant: 'neutral',
+                          size: 'sm'
+                        }, with_context = false) }}
+                      {% endif %}
+                    </td>
+                    <td>
+                      <div class="puls-table-actions">
+                        {% if item.is_active %}
+                          <a class="button button--outline button--sm" href="{{ item.revoke_url }}">Отозвать</a>
+                        {% endif %}
+                        <a class="button button--outline button--sm" href="{{ item.delete_url }}">Удалить</a>
+                      </div>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          {{ include('base11:empty-state', {
+            title: 'Нет привязанных ТВ-устройств',
+            description: 'Откройте /tv на экране телевизора и выполните привязку по PIN-коду или создайте прямую ссылку выше.',
+            heading_level: 'h3',
+            icon: 'tv',
+            variant: 'plain'
+          }, with_context = false) }}
+        {% endif %}
+      {% endblock %}
+    {% endembed %}
+  </section>
+</div>

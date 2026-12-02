@@ -1,0 +1,43 @@
+// ==========================================================================
+// Дизайн-токены подтемы Project для портала KCCC GROUP (переопределяют base11)
+// ==========================================================================
+
+:root {
+  // --- 1. Фирменные цвета и поверхности дашборда -------------------------
+  --brand-primary: #213a6e;
+  --brand-info: #2b94c9;
+  --brand-success: #2dad9e;
+  --brand-warning: #f08200;
+  --brand-danger: #cc1335;
+
+  --page-bg: #eff2f7;
+  --surface-card: #ffffff;
+  --border-color: #cbd5e1;
+  --border-color-light: #e2e8f0;
+  --text-color: #1e293b;
+  --text-muted: #64748b;
+  --text-light: #94a3b8;
+
+  // --- 2. Геометрия карточек и контролов ----------------------------------
+  --control-radius-sm: .375rem;
+  --control-radius-md: .5rem;
+  --control-radius-lg: .75rem;
+  --modal-radius: .875rem;
+}
+
+// --- Уплотнённый режим дашборда -------------------------------------------
+[data-density="compact"] {
+  --table-cell-padding-y: .45rem;
+}
+
+// --- Семантические и служебные токены портала Пульс ----------------------
+:root {
+  --puls-font-xs: .75rem;
+  --puls-pos-color: #15803d;
+  --puls-pos-bg: #dcfce7;
+  --puls-neg-color: #b91c1c;
+  --puls-neg-bg: #fee2e2;
+  --puls-warn-color: #b45309;
+  --puls-warn-bg: #fef3c7;
+  --puls-surface-subtle: color-mix(in srgb, var(--brand-primary) 4%, var(--surface-card));
+}

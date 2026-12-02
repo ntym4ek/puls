@@ -1,0 +1,9 @@
+{#<editor-fold defaultstate="collapsed" desc="Шаблон заглушки виджета при отсутствии данных за период">#}
+{# Используется в карточках ручных метрик и бывших JPG-слайдов до первого ввода из Excel. #}
+{#</editor-fold>#}
+{{ include('base11:empty-state', {
+  title: title|default('Нет данных за выбранный период'),
+  description: description|default('Воспользуйтесь кнопкой «Ввод» в шапке карточки, чтобы вставить показатели из Excel (Ctrl+C → Ctrl+V).'),
+  heading_level: 'h3',
+  variant: 'plain'
+}) }}

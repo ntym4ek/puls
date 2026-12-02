@@ -1,0 +1,115 @@
+{#
+/**
+ * @file
+ * Глобальные модальные окна редактора примечаний и табличного ввода из Excel.
+ */
+#}
+
+<dialog id="puls-note-dialog" class="b11-dialog puls-dialog" aria-labelledby="puls-note-dialog-title">
+  <div class="b11-dialog__header">
+    <h2 id="puls-note-dialog-title" class="b11-dialog__title" data-puls-note-title>Примечание к виджету</h2>
+    <button type="button" class="b11-dialog__close" data-b11-dialog-close aria-label="Закрыть">&times;</button>
+  </div>
+  <form class="puls-dialog__form" data-puls-note-form>
+    <div class="b11-dialog__body">
+      <p class="puls-dialog__hint" data-puls-note-meta></p>
+      <div class="form-item">
+        <label class="form-item__label" for="puls-note-textarea">Текст вывода или комментария аналитика</label>
+        <textarea id="puls-note-textarea" class="form-textarea" rows="6" placeholder="Укажите ключевые причины отклонений или пояснения к показателям..." data-puls-note-input></textarea>
+      </div>
+      <p class="puls-dialog__hint">Чтобы удалить примечание, оставьте поле пустым и нажмите «Сохранить».</p>
+      <div class="puls-dialog__status" data-puls-note-status hidden></div>
+    </div>
+    <div class="b11-dialog__footer">
+      <button type="button" class="button button--outline" data-b11-dialog-close>Отмена</button>
+      <button type="submit" class="button button--primary" data-puls-note-save>Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="puls-manual-dialog" class="b11-dialog b11-dialog--wide puls-dialog" aria-labelledby="puls-manual-dialog-title">
+  <div class="b11-dialog__header">
+    <h2 id="puls-manual-dialog-title" class="b11-dialog__title" data-puls-manual-title>Ввод показателей</h2>
+    <button type="button" class="b11-dialog__close" data-b11-dialog-close aria-label="Закрыть">&times;</button>
+  </div>
+  <form class="puls-dialog__form" data-puls-manual-form>
+    <div class="b11-dialog__body">
+      <div class="puls-manual-mode-bar" data-puls-manual-mode-bar hidden>
+        <div class="b11-segmented" role="group" aria-label="Формат таблицы БДР">
+          <button type="button" class="b11-segmented__item is-active" data-puls-editor-mode="grid" aria-pressed="true">
+            По справочнику (План / Факт)
+          </button>
+          <button type="button" class="b11-segmented__item" data-puls-editor-mode="sheet" aria-pressed="false">
+            Произвольная таблица из Excel
+          </button>
+        </div>
+      </div>
+
+      <p class="puls-dialog__hint" data-puls-manual-instructions></p>
+
+      <div data-puls-manual-pane="grid">
+        <div class="puls-grid-toolbar" data-puls-grid-toolbar hidden>
+          <div class="puls-grid-toolbar__add">
+            <select class="form-select puls-grid-toolbar__select" data-puls-grid-add-select aria-label="Выберите показатель из справочника"></select>
+            <button type="button" class="button button--outline button--sm" data-puls-grid-add-btn>
+              + Добавить
+            </button>
+          </div>
+          <div class="puls-grid-toolbar__actions">
+            <button type="button" class="button button--outline button--sm" data-puls-grid-copy-prev hidden>
+              Взять состав прошлого периода
+            </button>
+            <button type="button" class="button button--outline button--sm" data-puls-grid-show-all>
+              Весь справочник
+            </button>
+            <button type="button" class="button button--outline button--sm" data-puls-grid-clear>
+              Очистить
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive puls-manual-grid__wrap">
+          <table class="table table--compact table--striped puls-manual-grid" data-puls-manual-table>
+            <thead data-puls-manual-head></thead>
+            <tbody data-puls-manual-body></tbody>
+            <tfoot data-puls-manual-foot></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div data-puls-manual-pane="sheet" hidden>
+        <div class="puls-sheet-paste-zone" tabindex="0" data-puls-sheet-paste-zone>
+          <strong>Вставить таблицу целиком из Excel:</strong> выделите диапазон вместе с шапкой и итогами в Excel (<code>Ctrl+C</code>), кликните сюда и нажмите <code>Ctrl+V</code>.
+        </div>
+
+        <div class="puls-sheet-toolbar">
+          <button type="button" class="button button--outline button--sm" data-puls-sheet-copy-prev hidden>
+            Взять структуру прошлого месяца
+          </button>
+          <button type="button" class="button button--outline button--sm" data-puls-sheet-add-row>
+            + Строка
+          </button>
+          <button type="button" class="button button--outline button--sm" data-puls-sheet-add-col>
+            + Колонка
+          </button>
+          <button type="button" class="button button--outline button--sm" data-puls-sheet-clear>
+            Очистить
+          </button>
+        </div>
+
+        <div class="table-responsive puls-sheet-editor__wrap">
+          <table class="table table--compact puls-sheet-editor" data-puls-sheet-table>
+            <thead data-puls-sheet-head></thead>
+            <tbody data-puls-sheet-body></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="puls-dialog__status" data-puls-manual-status hidden></div>
+    </div>
+    <div class="b11-dialog__footer">
+      <button type="button" class="button button--outline" data-b11-dialog-close>Закрыть</button>
+      <button type="submit" class="button button--primary" data-puls-manual-save>Сохранить данные</button>
+    </div>
+  </form>
+</dialog>

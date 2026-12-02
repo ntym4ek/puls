@@ -1,0 +1,9 @@
+enabled: true
+exchange_uri: 'private://exchange'
+batch_limit: 50
+cbr_enabled: true
+min_file_age_sec: 3
+archive_retention_days: 90
+api_v2_enabled: true
+api_secret: ''
+api_allowed_ips: ''

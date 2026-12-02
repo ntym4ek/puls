@@ -1,0 +1,92 @@
+puls_tracker.redirect:
+  path: '/tracker/{id}'
+  defaults:
+    _controller: '\Drupal\puls_tracker\Controller\TrackerRedirectController::redirectLink'
+  requirements:
+    _access: 'TRUE'
+    id: '\d+'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_tracker.admin:
+  path: '/admin/puls/tracker'
+  defaults:
+    _controller: '\Drupal\puls_tracker\Controller\TrackerAdminController::overview'
+    _title: 'QR-трекер и короткие ссылки'
+  requirements:
+    _custom_access: '\Drupal\puls_tracker\Access\TrackerAccessCheck::access'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_tracker.add:
+  path: '/admin/puls/tracker/add'
+  defaults:
+    _form: '\Drupal\puls_tracker\Form\TrackerLinkForm'
+    _title: 'Новая ссылка QR-трекера'
+  requirements:
+    _custom_access: '\Drupal\puls_tracker\Access\TrackerAccessCheck::access'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_tracker.edit:
+  path: '/admin/puls/tracker/{id}/edit'
+  defaults:
+    _form: '\Drupal\puls_tracker\Form\TrackerLinkForm'
+    _title: 'Редактирование ссылки QR-трекера'
+  requirements:
+    _custom_access: '\Drupal\puls_tracker\Access\TrackerAccessCheck::access'
+    id: '\d+'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_tracker.delete:
+  path: '/admin/puls/tracker/{id}/delete'
+  defaults:
+    _form: '\Drupal\puls_tracker\Form\TrackerDeleteForm'
+    _title: 'Удаление ссылки QR-трекера'
+  requirements:
+    _custom_access: '\Drupal\puls_tracker\Access\TrackerAccessCheck::access'
+    id: '\d+'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_tracker.stats:
+  path: '/admin/puls/tracker/{id}/stats'
+  defaults:
+    _controller: '\Drupal\puls_tracker\Controller\TrackerAdminController::stats'
+    _title: 'Статистика переходов по ссылке'
+  requirements:
+    _custom_access: '\Drupal\puls_tracker\Access\TrackerAccessCheck::access'
+    id: '\d+'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_tracker.export_stats:
+  path: '/admin/puls/tracker/{id}/export'
+  defaults:
+    _controller: '\Drupal\puls_tracker\Controller\TrackerAdminController::exportStats'
+  methods: [GET]
+  requirements:
+    _custom_access: '\Drupal\puls_tracker\Access\TrackerAccessCheck::access'
+    id: '\d+'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE
+
+puls_tracker.qr_svg:
+  path: '/admin/puls/tracker/{id}/qr'
+  defaults:
+    _controller: '\Drupal\puls_tracker\Controller\TrackerAdminController::qrSvg'
+  methods: [GET]
+  requirements:
+    _custom_access: '\Drupal\puls_tracker\Access\TrackerAccessCheck::access'
+    id: '\d+'
+  options:
+    no_cache: TRUE
+    _admin_route: FALSE

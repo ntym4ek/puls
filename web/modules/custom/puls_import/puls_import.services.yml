@@ -1,0 +1,52 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\puls_import\Service\ImportStreamRegistry: ~
+  puls_import.stream_registry:
+    alias: Drupal\puls_import\Service\ImportStreamRegistry
+
+  Drupal\puls_import\Service\ImportDataHelper: ~
+  puls_import.data_helper:
+    alias: Drupal\puls_import\Service\ImportDataHelper
+
+  Drupal\puls_import\Service\DictionaryImportHandler: ~
+  puls_import.dictionary_handler:
+    alias: Drupal\puls_import\Service\DictionaryImportHandler
+
+  Drupal\puls_import\Service\FactImportHandler: ~
+  puls_import.fact_handler:
+    alias: Drupal\puls_import\Service\FactImportHandler
+
+  Drupal\puls_import\Service\RegistryImportHandler: ~
+  puls_import.registry_handler:
+    alias: Drupal\puls_import\Service\RegistryImportHandler
+
+  Drupal\puls_import\Service\ImportPipelineService: ~
+  puls_import.pipeline:
+    alias: Drupal\puls_import\Service\ImportPipelineService
+
+  Drupal\puls_import\Service\V2\CanonicalStreamRegistry: ~
+  puls_import.v2_registry:
+    alias: Drupal\puls_import\Service\V2\CanonicalStreamRegistry
+
+  Drupal\puls_import\Service\V2\IngestAuthService: ~
+  puls_import.ingest_auth:
+    alias: Drupal\puls_import\Service\V2\IngestAuthService
+
+  Drupal\puls_import\Service\V2\EnvelopeValidator: ~
+  puls_import.v2_validator:
+    alias: Drupal\puls_import\Service\V2\EnvelopeValidator
+
+  Drupal\puls_import\Service\V2\CanonicalWriteHandler: ~
+  puls_import.v2_writer:
+    alias: Drupal\puls_import\Service\V2\CanonicalWriteHandler
+
+  Drupal\puls_import\Service\V2\IngestV2Service: ~
+  puls_import.v2_service:
+    alias: Drupal\puls_import\Service\V2\IngestV2Service
+
+  Drupal\puls_import\Service\ImportSlaService: ~
+  puls_import.sla_service:
+    alias: Drupal\puls_import\Service\ImportSlaService

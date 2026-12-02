@@ -1,0 +1,9 @@
+name: 'Puls QR & URL Tracker'
+type: module
+description: 'Автономный сервис трекинга коротких QR/URL-ссылок (/tracker/{id}), миграции из eck_tracker_link, статистики переходов и генерации SVG QR-кодов.'
+package: Puls
+core_version_requirement: '^11'
+dependencies:
+  - puls:puls_storage
+  - puls:puls_core
+  - puls:puls_widgets

@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @file
+ * Схема таблиц журнала импорта 1С, состояний срезов, карантина и подготовка каталогов обмена.
+ */
+
+/**
+ * Реализует hook_schema().
+ */
+function puls_import_schema(): array {
+  $schema['puls_import_log'] = [
+    'description' => 'Журнал выполнения импорта выгрузок из 1С (потоки v1/v2, очереди, архивы, дифф, ошибки).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'size' => 'big', 'unsigned' => TRUE, 'not null' => TRUE],
+      'stream_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'queue_group' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'last_queue'],
+      'protocol_version' => ['type' => 'varchar', 'length' => 8, 'not null' => TRUE, 'default' => 'v1'],
+      'batch_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'content_hash' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'scope_key' => ['type' => 'varchar', 'length' => 191, 'not null' => TRUE, 'default' => ''],
+      'generated_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'filename' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'status' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'success'],
+      'records_processed' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'quarantined_count' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'duration_ms' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'message' => ['type' => 'text', 'size' => 'normal', 'not null' => FALSE],
+      'diff_summary' => ['type' => 'text', 'size' => 'normal', 'not null' => FALSE],
+      'archive_path' => ['type' => 'varchar', 'length' => 512, 'not null' => TRUE, 'default' => ''],
+      'created_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_created' => ['created_at'],
+      'idx_status_created' => ['status', 'created_at'],
+      'idx_stream' => ['stream_id'],
+      'idx_stream_created' => ['stream_id', 'created_at'],
+      'idx_batch' => ['batch_id'],
+      'idx_scope_gen' => ['scope_key', 'generated_at'],
+    ],
+  ];
+
+  $schema['puls_import_scope_state'] = [
+    'description' => 'Состояние последних принятых пакетов по каждому уникальному срезу данных (scope_key) для идемпотентности и защиты от устаревших выгрузок.',
+    'fields' => [
+      'scope_key' => ['type' => 'varchar', 'length' => 191, 'not null' => TRUE],
+      'stream_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'company_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'last_batch_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'last_generated_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'last_content_hash' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'last_records_count' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'last_control_sum' => ['type' => 'numeric', 'precision' => 18, 'scale' => 2, 'not null' => TRUE, 'default' => 0],
+      'updated_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['scope_key'],
+    'indexes' => [
+      'idx_stream_updated' => ['stream_id', 'updated_at'],
+    ],
+  ];
+
+  $schema['puls_import_quarantine'] = [
+    'description' => 'Карантин проблемных строк входящих пакетов 1С (невалидные даты, битые ссылки, пропущенные поля).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'size' => 'big', 'unsigned' => TRUE, 'not null' => TRUE],
+      'log_id' => ['type' => 'int', 'size' => 'big', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'batch_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'stream_id' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'row_index' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'reason_code' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+      'reason_message' => ['type' => 'varchar', 'length' => 512, 'not null' => TRUE, 'default' => ''],
+      'row_json' => ['type' => 'text', 'size' => 'medium', 'not null' => FALSE],
+      'status' => ['type' => 'varchar', 'length' => 16, 'not null' => TRUE, 'default' => 'open'],
+      'created_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_status_created' => ['status', 'created_at'],
+      'idx_stream_status' => ['stream_id', 'status'],
+      'idx_batch' => ['batch_id'],
+    ],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Реализует hook_install().
+ */
+function puls_import_install(): void {
+  $file_system = \Drupal::service('file_system');
+  $base = 'private://exchange';
+  foreach ([$base, $base . '/import_queue', $base . '/success', $base . '/fail'] as $dir) {
+    $file_system->prepareDirectory($dir, \Drupal\Core\File\FileSystemInterface::CREATE_DIRECTORY | \Drupal\Core\File\FileSystemInterface::MODIFY_PERMISSIONS);
+  }
+}
+
+/**
+ * Добавляет составной индекс idx_stream_created в таблицу журнала импорта puls_import_log.
+ */
+function puls_import_update_11001(): string {
+  $schema = \Drupal::database()->schema();
+  $schema_def = puls_import_schema();
+
+  if ($schema->tableExists('puls_import_log') && !$schema->indexExists('puls_import_log', 'idx_stream_created')) {
+    $schema->addIndex(
+      'puls_import_log',
+      'idx_stream_created',
+      $schema_def['puls_import_log']['indexes']['idx_stream_created'],
+      $schema_def['puls_import_log']
+    );
+    return 'Добавлен индекс idx_stream_created в таблицу puls_import_log.';
+  }
+
+  return 'Индекс idx_stream_created в таблице puls_import_log уже существует.';
+}
+
+/**
+ * Расширяет puls_import_log, создаёт таблицы puls_import_scope_state и puls_import_quarantine и обновляет настройки API v2.
+ */
+function puls_import_update_11002(): string {
+  $schema = \Drupal::database()->schema();
+  $schema_def = puls_import_schema();
+  $added_fields = [];
+  $added_indexes = [];
+  $created_tables = [];
+
+  if ($schema->tableExists('puls_import_log')) {
+    $new_fields = [
+      'protocol_version',
+      'batch_id',
+      'content_hash',
+      'scope_key',
+      'generated_at',
+      'quarantined_count',
+      'diff_summary',
+    ];
+    foreach ($new_fields as $field) {
+      if (!$schema->fieldExists('puls_import_log', $field)) {
+        $schema->addField('puls_import_log', $field, $schema_def['puls_import_log']['fields'][$field]);
+        $added_fields[] = $field;
+      }
+    }
+
+    foreach (['idx_batch', 'idx_scope_gen'] as $index_name) {
+      if (!$schema->indexExists('puls_import_log', $index_name)) {
+        $schema->addIndex(
+          'puls_import_log',
+          $index_name,
+          $schema_def['puls_import_log']['indexes'][$index_name],
+          $schema_def['puls_import_log']
+        );
+        $added_indexes[] = $index_name;
+      }
+    }
+  }
+
+  foreach (['puls_import_scope_state', 'puls_import_quarantine'] as $table_name) {
+    if (!$schema->tableExists($table_name)) {
+      $schema->createTable($table_name, $schema_def[$table_name]);
+      $created_tables[] = $table_name;
+    }
+  }
+
+  $config = \Drupal::configFactory()->getEditable('puls_import.settings');
+  $defaults = [
+    'min_file_age_sec' => 3,
+    'archive_retention_days' => 90,
+    'api_v2_enabled' => TRUE,
+    'api_secret' => '',
+    'api_allowed_ips' => '',
+  ];
+  $changed_config = FALSE;
+  foreach ($defaults as $key => $value) {
+    if ($config->get($key) === NULL) {
+      $config->set($key, $value);
+      $changed_config = TRUE;
+    }
+  }
+  if ($changed_config) {
+    $config->save();
+  }
+
+  return sprintf(
+    'Обновление 11002 выполнено: поля=[%s], индексы=[%s], таблицы=[%s], конфиг=%s.',
+    implode(', ', $added_fields),
+    implode(', ', $added_indexes),
+    implode(', ', $created_tables),
+    $changed_config ? 'обновлён' : 'актуален'
+  );
+}

@@ -1,0 +1,109 @@
+{#
+/**
+ * @file
+ * Реестр коротких ссылок и QR-кодов модуля puls_tracker (/admin/puls/tracker).
+ */
+#}
+
+<div class="puls-admin-page puls-tracker-page">
+  <div class="grid-auto puls-stat-strip" style="--b11-grid-min: 200px; --b11-grid-gap: 1rem;">
+    {{ include('base11:stat-card', {
+      label: 'Всего QR-ссылок',
+      value: '' ~ stats.total_links,
+      delta: 'Активных: ' ~ stats.active_links,
+      trend: 'neutral',
+      icon: 'external-link'
+    }, with_context = false) }}
+    {{ include('base11:stat-card', {
+      label: 'Суммарно переходов',
+      value: '' ~ stats.total_clicks,
+      delta: 'Лог по /tracker/{id}',
+      trend: stats.total_clicks > 0 ? 'up' : 'neutral',
+      icon: 'bar-chart'
+    }, with_context = false) }}
+  </div>
+
+  <section class="b11-card puls-admin-card">
+    <header class="b11-card__header puls-admin-card__header">
+      <form method="get" class="puls-filter-bar__form">
+        <input
+          type="search"
+          name="q"
+          value="{{ search }}"
+          class="form-text puls-registry__search"
+          placeholder="Поиск: название, URL или источник..."
+          aria-label="Поиск по ссылкам трекера"
+        >
+        <button type="submit" class="button button--outline button--sm">Найти</button>
+      </form>
+      <a href="{{ add_url }}" class="button button--primary button--sm">+ Добавить QR-ссылку</a>
+    </header>
+
+    <div class="b11-card__body">
+      {% if links is empty %}
+        {{ include('base11:empty-state', {
+          title: 'Ссылки QR-трекера не найдены',
+          description: 'Создайте новую ссылку или выполните миграцию eck_tracker_link командой drush puls:migrate-tracker.',
+          icon: 'external-link'
+        }, with_context = false) }}
+      {% else %}
+        <div class="table-responsive">
+          <table class="b11-table b11-table--striped b11-table--hover b11-table--sm puls-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Название / Примечание</th>
+                <th>Короткий URL</th>
+                <th>Целевой URL</th>
+                <th>Источник</th>
+                <th>QR</th>
+                <th class="puls-num">Клики</th>
+                <th>Посл. переход</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in links %}
+                <tr>
+                  <td class="tabular-nums"><strong>#{{ item.id }}</strong></td>
+                  <td>
+                    <strong>{{ item.title }}</strong>
+                    {% if item.note %}
+                      <div class="text-muted"><small>{{ item.note }}</small></div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{{ item.short_path }}" target="_blank" rel="noopener"><code>{{ item.short_path }}</code></a>
+                  </td>
+                  <td>
+                    {% if item.outbound_url %}
+                      <a href="{{ item.resolved_url }}" target="_blank" rel="noopener" class="puls-url-truncate">{{ item.outbound_url }}</a>
+                    {% else %}
+                      <span class="text-muted">По умолч.: {{ item.resolved_url }}</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ item.source_name ?: '—' }}</td>
+                  <td>
+                    <a href="{{ item.qr_url }}" target="_blank" title="Открыть векторный SVG QR-код" class="puls-qr-thumb">
+                      <img src="{{ item.qr_url }}" alt="QR #{{ item.id }}" width="40" height="40" loading="lazy">
+                    </a>
+                  </td>
+                  <td class="puls-num tabular-nums"><strong>{{ item.clicks_count }}</strong></td>
+                  <td class="tabular-nums">{{ item.last_click }}</td>
+                  <td>
+                    <div class="puls-table-actions">
+                      <a href="{{ item.qr_url }}?download=1" class="button button--outline button--sm" title="Скачать SVG QR">SVG</a>
+                      <a href="{{ item.stats_url }}" class="button button--outline button--sm">Статистика</a>
+                      <a href="{{ item.edit_url }}" class="button button--outline button--sm">Изм.</a>
+                      <a href="{{ item.delete_url }}" class="button button--outline button--sm">Удал.</a>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>

@@ -1,0 +1,338 @@
+// =========================================================================
+// Стили страниц и разделов аналитического портала «Пульс».
+// =========================================================================
+
+@use '../../base11/css/supplies/b11-grid-variables' as *;
+
+// --- Полоса KPI и сетка виджетов разделов --------------------------------
+.puls-kpi-strip { margin-bottom: 1rem; }
+.puls-widgets-grid {
+  --grid-cols: 1;
+  align-items: start;
+
+  @media #{$laptop} {
+    &.grid--2 { --grid-cols: 2; }
+  }
+}
+
+// --- Реестр задолженности (3-уровневый TreeGrid) -------------------------
+.puls-registry {
+  &__controls {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem;
+    margin-bottom: .75rem;
+  }
+
+  &__search { max-width: 100%; min-width: 22rem; }
+  &__subfilters { margin-bottom: .75rem; }
+}
+
+// --- Панели фильтров и даты в операционных реестрах ---------------------
+.puls-date-nav {
+  display: inline-flex; align-items: center; gap: .25rem;
+
+  &__input {
+    font-size: var(--font-size-sm);
+    height: 2rem;
+    padding: 0 .5rem;
+  }
+}
+
+.puls-filter-bar {
+  &__form { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+  &__label { display: inline-flex; align-items: center; font-size: var(--font-size-sm); gap: .5rem; }
+
+  &__select {
+    font-size: var(--font-size-sm);
+    height: 2rem; min-width: 10rem;
+    padding: 0 .5rem;
+
+    &--wide { max-width: 24rem; min-width: 15rem; }
+  }
+}
+
+.puls-row--highlight { background: var(--puls-surface-subtle); font-weight: 600; }
+
+// --- Страницы администрирования (1С-импорт и QR-трекер) ------------------
+.puls-admin-page { display: flex; flex-direction: column; gap: 1rem; }
+
+.puls-admin-card {
+  &__header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+  &__title { font-family: var(--font-family-heading); font-size: var(--font-size-base); font-weight: 700; margin: 0; }
+  &__desc { color: var(--text-muted); font-size: var(--font-size-sm); margin: .25rem 0 0; }
+}
+
+.puls-import-grid {
+  display: grid; grid-template-columns: 1fr; gap: 1rem;
+
+  @media #{$laptop} {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.puls-import-api-box {
+  background: var(--puls-surface-subtle);
+  border: 1px solid var(--border-color-light); border-radius: var(--control-radius-md);
+  font-size: var(--font-size-sm);
+  margin-top: 1rem;
+  padding: .75rem 1rem;
+
+  &__title { font-weight: 600; margin: 0 0 .5rem; }
+  &__list { display: flex; flex-direction: column; gap: .25rem; margin: 0; padding-left: 1.25rem; }
+}
+
+.puls-import-json-preview {
+  display: inline-block; max-width: 18rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.puls-import-submeta { color: var(--text-muted); font-size: var(--puls-font-xs); margin-top: .125rem; }
+
+.puls-tracker-stats {
+  &__bar { margin-bottom: 0; }
+
+  &__grid {
+    display: grid; grid-template-columns: 1fr; gap: 1rem;
+
+    @media #{$laptop} {
+      grid-template-columns: 2fr 1fr;
+    }
+  }
+}
+
+.puls-qr-preview {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem;
+}
+
+.puls-qr-thumb {
+  background: var(--surface-card);
+  border: 1px solid var(--border-color-light); border-radius: var(--control-radius-sm);
+  display: inline-flex; padding: .25rem;
+
+  img { display: block; width: 40px; height: 40px; }
+}
+
+.puls-url-truncate {
+  display: inline-block; max-width: 16rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.puls-table-actions { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
+
+.puls-table--compact-cols {
+  font-size: var(--puls-font-xs);
+
+  th,
+  td { padding: .375rem .5rem; }
+}
+
+.puls-tree-table {
+  font-size: var(--font-size-sm);
+
+  .b11-tree-toggle { flex-shrink: 0; }
+  .b11-tree-toggle svg { transition: transform var(--transition-fast); }
+  tr.is-expanded .b11-tree-toggle svg { transform: rotate(90deg); }
+
+  .puls-tree-row {
+    &--client { background: var(--puls-surface-subtle); }
+    &--doc { color: var(--text-muted); }
+    &.is-puls-filtered-out { display: none; }
+  }
+
+  .puls-tree-cell {
+    display: flex; align-items: center; flex-wrap: nowrap; gap: .5rem;
+    min-width: 16rem;
+
+    &--depth-1 { padding-left: 1.25rem; }
+    &--depth-2 { padding-left: 2.75rem; }
+  }
+}
+
+// --- Сводка и табличные отчёты (puls_reports) ------------------------------
+.puls-kpi-row {
+  display: grid; grid-template-columns: 1fr; gap: 1rem;
+  margin-bottom: 1.25rem;
+
+  @media #{$pad} {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media #{$laptop} {
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+}
+
+.puls-overview-favorites {
+  &__header { margin-bottom: 1rem; }
+  &__subtitle { color: var(--text-muted); font-size: var(--font-size-sm); margin: 0; }
+  &__title { font-family: var(--font-family-heading); font-size: var(--font-size-lg); font-weight: 700; margin: 0 0 .25rem; }
+}
+
+.puls-report-table {
+  th.is-num,
+  td.is-num { text-align: right; white-space: nowrap; }
+
+  tr.is-group-row { background: var(--puls-surface-subtle); font-weight: 600; }
+  tr.is-bold-row { font-weight: 700; }
+
+  tr.is-section-row > td {
+    background: var(--puls-surface-subtle);
+    color: var(--text-muted); font-size: var(--puls-font-xs); font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+  }
+
+  tr.is-percent-row {
+    color: var(--text-muted); font-style: italic;
+  }
+
+  tr.is-total-span-row {
+    background: var(--puls-surface-subtle);
+    border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);
+    font-weight: 700;
+
+    td.is-span-total { text-align: center; white-space: nowrap; }
+  }
+
+  tr.is-divider-row > td {
+    background: transparent; border-bottom-color: transparent;
+    height: .5rem;
+    padding: 0;
+  }
+
+  td.is-neg { color: var(--puls-neg-color); }
+
+  &--sheet {
+    th.is-num { text-align: center; vertical-align: middle; white-space: normal; min-width: 6.5rem; }
+
+    th:first-child,
+    td:first-child {
+      background: var(--surface-card);
+      border-right: 1px solid var(--border-color-light);
+      min-width: 14rem;
+      position: sticky; left: 0; z-index: 1;
+    }
+
+    thead th:first-child { background: var(--puls-surface-subtle); text-align: left; }
+    tr.is-group-row > td:first-child,
+    tr.is-total-span-row > td:first-child,
+    tr.is-section-row > td:first-child { background: var(--puls-surface-subtle); }
+  }
+}
+
+.puls-report-empty-hint { color: var(--text-muted); font-size: var(--font-size-sm); padding: 1rem 0; }
+
+// --- Справочники портала (/admin/puls/dictionaries) -----------------------
+.puls-dict-nav {
+  &__list { display: flex; flex-wrap: wrap; gap: .25rem; width: 100%; }
+  &__item { justify-content: space-between; }
+  &__tree { color: var(--brand-info); font-weight: 700; }
+
+  &__count {
+    background: var(--puls-surface-subtle); border-radius: var(--control-radius-sm);
+    color: var(--text-muted); font-size: var(--puls-font-xs); font-weight: 600;
+    padding: .125rem .375rem;
+  }
+}
+
+.puls-dict-card {
+  &__header {
+    border-bottom: 1px solid var(--border-color-light);
+    display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1rem;
+    padding: 1rem 1.25rem;
+  }
+
+  &__heading { min-width: 0; }
+  &__title-row { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+  &__title { color: var(--text-color); font-family: var(--font-family-heading); font-size: var(--font-size-lg); font-weight: 700; margin: 0; }
+
+  &__toolbar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;
+  }
+
+  &__tree-actions { display: inline-flex; align-items: center; gap: .375rem; }
+
+  &__filters {
+    background: var(--puls-surface-subtle);
+    border-bottom: 1px solid var(--border-color-light);
+    padding: .75rem 1.25rem;
+  }
+
+  &__body { padding: 1rem 1.25rem; }
+
+  &__footer {
+    background: var(--puls-surface-subtle);
+    border-top: 1px solid var(--border-color-light);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem;
+    padding: .75rem 1.25rem;
+  }
+
+  &__range { font-size: var(--font-size-sm); }
+  &__pager .pager { margin: 0; }
+}
+
+.puls-dict-filters {
+  display: flex; flex-direction: column; gap: .5rem;
+
+  &__search { flex: 1 1 16rem; min-width: 0; }
+  &__input { font-size: var(--font-size-sm); height: 2rem; width: 100%; }
+  &__controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+  &__per-page { min-width: 6.5rem; }
+
+  @media #{$laptop} {
+    align-items: center; flex-direction: row; flex-wrap: wrap;
+
+    &__search { max-width: 24rem; }
+  }
+}
+
+.puls-dict-table {
+  font-size: var(--font-size-sm);
+
+  .b11-tree-toggle { margin-right: 0; }
+
+  tr.is-group-row > td { background: var(--puls-surface-subtle); }
+  tr.is-ancestor-only > td { opacity: .72; }
+  tr.is-inactive-row > td { color: var(--text-muted); }
+
+  .puls-dict-sort-link {
+    color: inherit; text-decoration: none;
+    display: inline-flex; align-items: center; gap: .25rem;
+    white-space: nowrap;
+
+    &:hover { color: var(--brand-primary); }
+    &.is-sorted { color: var(--brand-primary); }
+  }
+
+  .puls-dict-tree__node {
+    display: flex; align-items: center; gap: .5rem;
+    min-width: 16rem;
+    padding-left: calc(var(--puls-tree-depth, 0) * 1.25rem);
+  }
+
+  .puls-dict-tree__spacer {
+    display: inline-block; flex-shrink: 0;
+    width: 1.375rem; height: 1.375rem;
+  }
+
+  .puls-dict-tree__label { display: flex; align-items: center; flex-wrap: wrap; gap: .375rem; min-width: 0; }
+
+  .puls-dict-tree__count {
+    background: var(--page-bg); border: 1px solid var(--border-color-light); border-radius: var(--control-radius-sm);
+    color: var(--text-muted); font-size: var(--puls-font-xs); font-weight: 600;
+    padding: 0 .375rem;
+  }
+
+  .puls-dict-name-cell { display: flex; flex-direction: column; gap: .125rem; min-width: 12rem; }
+  .puls-dict-name-cell__main { display: flex; align-items: center; flex-wrap: wrap; gap: .375rem; }
+  .puls-dict-name.is-parent { font-weight: 600; }
+  .puls-dict-empty-name { color: var(--text-light); font-style: italic; }
+  .puls-dict-parent-hint { color: var(--text-muted); font-size: var(--puls-font-xs); }
+  .puls-dict-guid { color: var(--text-muted); font-size: var(--puls-font-xs); white-space: nowrap; }
+  .puls-dict-readonly { color: var(--text-muted); font-size: var(--puls-font-xs); white-space: nowrap; }
+}
+
+.puls-dict-form-card {
+  max-width: 44rem;
+
+  .b11-card__header { border-bottom: 1px solid var(--border-color-light); padding: 1rem 1.25rem; }
+  .b11-card__body { padding: 1.25rem; }
+  .form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; }
+}

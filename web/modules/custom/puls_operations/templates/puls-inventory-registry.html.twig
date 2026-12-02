@@ -1,0 +1,187 @@
+{#
+/**
+ * @file
+ * Таблицы раздела «Склад и запасы» (/d/inventory): краткие остатки и партионные сроки годности ТД.
+ */
+#}
+
+{% if mode == 'brief' %}
+  {% if not brief.has_data %}
+    {{ include('base11:empty-state', {
+      title: 'Данные по динамике остатков за выбранный период отсутствуют',
+      description: 'В частичном бэкапе БД таблица кратких остатков не заполнена. Витрина обновится автоматически после импорта scrum_remains_brief_*.json.',
+      heading_level: 'h3',
+      variant: 'plain'
+    }, with_context = false) }}
+  {% else %}
+    <div class="table-responsive">
+      <table class="b11-table b11-table--striped b11-table--sm puls-matrix-table">
+        <thead>
+          <tr>
+            <th>Категория остатков</th>
+            {% for lbl in brief.labels %}
+              <th class="puls-num">{{ lbl }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in brief.table_rows %}
+            <tr>
+              <td><strong>{{ row.category }}</strong></td>
+              {% for val in row.months %}
+                <td class="puls-num tabular-nums">{{ val|number_format(1, ',', ' ') }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% else %}
+  {% if not report.has_data %}
+    {{ include('base11:empty-state', {
+      title: 'Партионные остатки со сроками годности пока не загружены',
+      description: 'В частичном бэкапе продакшен-БД таблица puls_remains пуста. Загрузите файл scrum_td_remains_*.json через раздел «Импорт 1С», чтобы увидеть критичные партии (≤ 90 / ≤ 180 дней) по складам ТД.',
+      heading_level: 'h3',
+      variant: 'plain'
+    }, with_context = false) }}
+  {% else %}
+    <div class="puls-registry" data-puls-registry="{{ tree_key }}">
+      <div class="b11-filter-bar puls-registry__controls">
+        <div class="b11-filter-bar__group">
+          <input
+            type="search"
+            class="form-text puls-registry__search"
+            placeholder="Поиск: склад, препарат, артикул..."
+            data-b11-table-search="#puls-tree-{{ tree_key }}"
+            aria-label="Поиск по складским остаткам"
+          >
+
+          <div class="b11-segmented" role="group" aria-label="Фильтр сроков годности">
+            <button type="button" class="b11-segmented__item is-active" data-puls-reg-filter="all">Все</button>
+            <button type="button" class="b11-segmented__item" data-puls-reg-filter="rem:expired">Просрочка</button>
+            <button type="button" class="b11-segmented__item" data-puls-reg-filter="rem:lt90">≤ 90 дн.</button>
+            <button type="button" class="b11-segmented__item" data-puls-reg-filter="rem:lt180">≤ 180 дн.</button>
+          </div>
+        </div>
+
+        <div class="b11-filter-bar__group">
+          <button type="button" class="button button--outline button--sm" data-b11-tree-expand-all="#puls-tree-{{ tree_key }}">
+            Развернуть все
+          </button>
+          <button type="button" class="button button--outline button--sm" data-b11-tree-collapse-all="#puls-tree-{{ tree_key }}">
+            Свернуть все
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table
+          id="puls-tree-{{ tree_key }}"
+          class="table table--compact table--hover puls-tree-table"
+          data-b11-tree-table
+          data-b11-tree-key="{{ tree_key }}"
+        >
+          <thead>
+            <tr>
+              <th>Склад / Номенклатура</th>
+              <th>Годен до</th>
+              <th class="puls-num" data-sort="number">Просрочено, ед.</th>
+              <th class="puls-num" data-sort="number">≤ 90 дн., ед.</th>
+              <th class="puls-num" data-sort="number">≤ 180 дн., ед.</th>
+              <th class="puls-num" data-sort="number">Всего, ед.</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for wh in report.warehouses %}
+              <tr
+                class="puls-tree-row puls-tree-row--client"
+                data-row-id="{{ wh.row_id }}"
+                data-depth="0"
+                data-has-expired="{{ wh.expired_qty > 0 ? '1' : '0' }}"
+                data-has-lt90="{{ wh.lt90_qty > 0 ? '1' : '0' }}"
+                data-has-lt180="{{ wh.lt180_qty > 0 ? '1' : '0' }}"
+                data-filterable="1"
+              >
+                <td>
+                  <div class="puls-tree-cell puls-tree-cell--depth-0">
+                    <button
+                      type="button"
+                      class="b11-tree-toggle"
+                      data-b11-row-toggle="{{ wh.row_id }}"
+                      aria-expanded="false"
+                      aria-label="Показать партии склада {{ wh.name }}"
+                    >
+                      {{ icon('base11', 'chevron-right', { size: 14 }) }}
+                    </button>
+                    <strong>{{ wh.name }}</strong>
+                  </div>
+                </td>
+                <td class="text-muted">{{ wh.items|length }} партий</td>
+                <td class="puls-num tabular-nums{% if wh.expired_qty > 0 %} puls-delta--neg{% endif %}">
+                  {{ wh.expired_qty > 0 ? wh.expired_qty|number_format(0, ',', ' ') : '0' }}
+                </td>
+                <td class="puls-num tabular-nums">{{ wh.lt90_qty|number_format(0, ',', ' ') }}</td>
+                <td class="puls-num tabular-nums">{{ wh.lt180_qty|number_format(0, ',', ' ') }}</td>
+                <td class="puls-num tabular-nums"><strong>{{ wh.total_qty|number_format(0, ',', ' ') }}</strong></td>
+                <td>
+                  {% if wh.expired_qty > 0 %}
+                    {{ include('base11:badge', { text: 'Просрочка', variant: 'danger', size: 'sm', pill: true }, with_context = false) }}
+                  {% elseif wh.lt90_qty > 0 %}
+                    {{ include('base11:badge', { text: '≤ 90 дней', variant: 'danger', size: 'sm', pill: true }, with_context = false) }}
+                  {% elseif wh.lt180_qty > 0 %}
+                    {{ include('base11:badge', { text: '≤ 180 дней', variant: 'warning', size: 'sm', pill: true }, with_context = false) }}
+                  {% else %}
+                    {{ include('base11:badge', { text: 'В норме', variant: 'success', size: 'sm', pill: true }, with_context = false) }}
+                  {% endif %}
+                </td>
+              </tr>
+
+              {% for item in wh.items %}
+                <tr
+                  class="puls-tree-row puls-tree-row--doc is-tree-hidden"
+                  data-row-id="{{ item.row_id }}"
+                  data-parent-id="{{ item.parent_id }}"
+                  data-depth="1"
+                  data-rem-status="{{ item.status }}"
+                  data-filterable="1"
+                >
+                  <td>
+                    <div class="puls-tree-cell puls-tree-cell--depth-1">
+                      <span>{{ item.nom_name }}</span>
+                      {% if item.artikul %}
+                        <small class="text-muted">{{ item.artikul }}</small>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td>
+                    {{ item.exp_date }}
+                    {% if item.days_left is not null %}
+                      <small class="text-muted">({{ item.days_left }} дн.)</small>
+                    {% endif %}
+                  </td>
+                  <td class="puls-num tabular-nums">{{ item.status == 'expired' ? item.quantity|number_format(0, ',', ' ') : '—' }}</td>
+                  <td class="puls-num tabular-nums">{{ item.status == 'lt90' ? item.quantity|number_format(0, ',', ' ') : '—' }}</td>
+                  <td class="puls-num tabular-nums">{{ item.status == 'lt180' ? item.quantity|number_format(0, ',', ' ') : '—' }}</td>
+                  <td class="puls-num tabular-nums">{{ item.quantity|number_format(0, ',', ' ') }} {{ item.unit }}</td>
+                  <td>
+                    {% if item.status == 'expired' %}
+                      {{ include('base11:badge', { text: 'Просрочено', variant: 'danger', size: 'sm', pill: true }, with_context = false) }}
+                    {% elseif item.status == 'lt90' %}
+                      {{ include('base11:badge', { text: '≤ 90 дней', variant: 'danger', size: 'sm', pill: true }, with_context = false) }}
+                    {% elseif item.status == 'lt180' %}
+                      {{ include('base11:badge', { text: '≤ 180 дней', variant: 'warning', size: 'sm', pill: true }, with_context = false) }}
+                    {% else %}
+                      {{ include('base11:badge', { text: 'В сроке', variant: 'success', size: 'sm', pill: true }, with_context = false) }}
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}

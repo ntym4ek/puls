@@ -1,0 +1,20 @@
+puls_core.admin_root:
+  title: 'Портал Puls'
+  description: 'Управление матрицей доступа, справочниками и параметрами BI-портала.'
+  route_name: puls_core.admin_root
+  parent: system.admin
+  weight: -5
+
+puls_core.access_overview:
+  title: 'Матрица доступа сотрудников'
+  description: 'Настройка белого списка предприятий и графиков по пользователям и виджетам.'
+  route_name: puls_core.access_overview
+  parent: puls_core.admin_root
+  weight: 10
+
+puls_core.dictionaries:
+  title: 'Плоские справочники'
+  description: 'Просмотр справочников 1С и ведение ручных статей БДР, БДДС и направлений.'
+  route_name: puls_core.dictionaries
+  parent: puls_core.admin_root
+  weight: 20

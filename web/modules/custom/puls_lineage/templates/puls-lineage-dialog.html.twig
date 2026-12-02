@@ -1,0 +1,55 @@
+{#<editor-fold defaultstate="collapsed" desc="Описание: модальное окно диагностики происхождения данных виджета">#}
+{#
+/**
+ * @file
+ * Нативное диалоговое окно Data Lineage для администраторов портала «Пульс».
+ */
+#}
+
+<dialog id="puls-lineage-dialog" class="b11-dialog b11-dialog--wide puls-dialog puls-dialog--lineage" aria-labelledby="puls-lineage-dialog-title">
+  <div class="b11-dialog__header">
+    <div class="puls-lineage__header-info">
+      <h2 id="puls-lineage-dialog-title" class="b11-dialog__title" data-puls-lineage-title>Источники данных</h2>
+      <div class="puls-lineage__header-sub" data-puls-lineage-subtitle></div>
+    </div>
+    <button type="button" class="b11-dialog__close" data-b11-dialog-close aria-label="Закрыть">&times;</button>
+  </div>
+
+  <div class="b11-dialog__body puls-lineage__body">
+    <div class="puls-lineage__loading" data-puls-lineage-loading hidden>
+      <p class="puls-dialog__hint">Выполняется трассировка кода, SQL-запросов и журнала импорта 1С...</p>
+    </div>
+
+    <div class="puls-dialog__status is-error" data-puls-lineage-error hidden></div>
+
+    <div class="puls-lineage__content" data-puls-lineage-content hidden>
+      <div class="puls-lineage__summary" data-puls-lineage-summary></div>
+
+      <div class="b11-segmented puls-lineage__tabs" role="tablist" aria-label="Разделы диагностики">
+        <button type="button" class="b11-segmented__item is-active" role="tab" aria-selected="true" data-puls-lineage-tab="overview">
+          Обзор и источники
+        </button>
+        <button type="button" class="b11-segmented__item" role="tab" aria-selected="false" data-puls-lineage-tab="streams">
+          Файлы 1С
+        </button>
+        <button type="button" class="b11-segmented__item" role="tab" aria-selected="false" data-puls-lineage-tab="queries">
+          SQL-трассировка
+        </button>
+      </div>
+
+      <div class="puls-lineage__pane" data-puls-lineage-pane="overview"></div>
+      <div class="puls-lineage__pane" data-puls-lineage-pane="streams" hidden></div>
+      <div class="puls-lineage__pane" data-puls-lineage-pane="queries" hidden></div>
+    </div>
+  </div>
+
+  <div class="b11-dialog__footer puls-lineage__footer">
+    <span class="puls-lineage__copy-status" data-puls-lineage-copy-status></span>
+    <div class="puls-lineage__footer-actions">
+      <button type="button" class="button button--outline" data-puls-lineage-copy hidden>
+        Копировать отчёт
+      </button>
+      <button type="button" class="button button--primary" data-b11-dialog-close>Закрыть</button>
+    </div>
+  </div>
+</dialog>

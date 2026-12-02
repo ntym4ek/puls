@@ -1,0 +1,40 @@
+# Основные метаданные подтемы портала KCCC GROUP (Puls) на базе Base11
+name: Project
+type: theme
+description: 'Тема корпоративного аналитического портала KCCC GROUP на основе Base11'
+package: Core
+version: 1.3.5
+base theme: base11
+core_version_requirement: ^11
+
+ckeditor5-stylesheets:
+  - css/ckeditor5.css
+
+libraries:
+  - project/styles
+  - project/shell
+  - base11/font-montserrat
+  - base11/helper
+  - base11/messages
+  - base11/ajax-spinner
+  - base11/back-to-top
+  - base11/click-to-copy
+  - base11/tabs-js
+  - base11/layout-dashboard
+  - base11/filter-bar
+  - base11/table-interactive
+  - base11/native-dialog
+  - base11/echarts
+
+regions:
+  header: Header
+  primary_menu: Primary menu
+  secondary_menu: Secondary menu
+  highlighted: Highlighted
+  breadcrumb: Breadcrumb
+  help: Help
+  sidebar_first: Left sidebar
+  content: Content
+  sidebar_second: Right sidebar
+  downlighted: Downlighted
+  footer: Footer

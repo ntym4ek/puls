@@ -1,0 +1,56 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\puls_reports\Service\ReportQueryHelper: ~
+  puls_reports.query_helper:
+    alias: Drupal\puls_reports\Service\ReportQueryHelper
+
+  Drupal\puls_reports\Service\OverviewDataService: ~
+  puls_reports.overview_data:
+    alias: Drupal\puls_reports\Service\OverviewDataService
+
+  Drupal\puls_reports\Service\SalesDataService: ~
+  puls_reports.sales_data:
+    alias: Drupal\puls_reports\Service\SalesDataService
+
+  Drupal\puls_reports\Service\FinanceDataService: ~
+  puls_reports.finance_data:
+    alias: Drupal\puls_reports\Service\FinanceDataService
+
+  Drupal\puls_reports\Service\ProductionDataService: ~
+  puls_reports.production_data:
+    alias: Drupal\puls_reports\Service\ProductionDataService
+
+  Drupal\puls_reports\Service\InvestmentsDataService: ~
+  puls_reports.investments_data:
+    alias: Drupal\puls_reports\Service\InvestmentsDataService
+
+  Drupal\puls_reports\Service\HrDataService: ~
+  puls_reports.hr_data:
+    alias: Drupal\puls_reports\Service\HrDataService
+
+  Drupal\puls_reports\Section\OverviewSectionBuilder:
+    tags:
+      - { name: puls.section_builder }
+
+  Drupal\puls_reports\Section\SalesSectionBuilder:
+    tags:
+      - { name: puls.section_builder }
+
+  Drupal\puls_reports\Section\FinanceSectionBuilder:
+    tags:
+      - { name: puls.section_builder }
+
+  Drupal\puls_reports\Section\ProductionSectionBuilder:
+    tags:
+      - { name: puls.section_builder }
+
+  Drupal\puls_reports\Section\InvestmentsSectionBuilder:
+    tags:
+      - { name: puls.section_builder }
+
+  Drupal\puls_reports\Section\HrSectionBuilder:
+    tags:
+      - { name: puls.section_builder }

@@ -1,0 +1,9 @@
+puls_reports.export_widget:
+  path: '/d/reports/export/{widget_id}'
+  defaults:
+    _controller: '\Drupal\puls_reports\Controller\ReportsExportController::export'
+    _title: 'Экспорт отчёта в Excel'
+  requirements:
+    _custom_access: '\Drupal\puls_reports\Controller\ReportsExportController::access'
+  options:
+    no_cache: TRUE

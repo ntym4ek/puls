@@ -1,0 +1,5 @@
+name: Puls Storage
+type: module
+description: 'Плоская схема БД, витрины аналитических данных и репозитории справочников портала Puls.'
+package: Puls
+core_version_requirement: ^11

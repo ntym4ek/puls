@@ -1,0 +1,187 @@
+// =========================================================================
+// Стили каталога инфоэкранов (/screens), привязки (/tv) и ТВ-табло (/sc/*).
+// =========================================================================
+
+@use "../../base11/css/supplies/b11-grid-variables" as *;
+
+// --- Каталог инфоэкранов и форма настройки (/screens) --------------------
+.puls-screens-hub {
+  gap: 1.75rem;
+
+  &__cards { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+  &__forms { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+
+  &__section {
+    border-top: 1px solid var(--border-color-light);
+    display: flex; flex-direction: column; gap: 1rem;
+    padding-top: 1.5rem;
+  }
+
+  &__section-desc { color: var(--text-muted); font-size: var(--font-size-sm); margin: 0; }
+  &__section-head { display: flex; flex-direction: column; gap: .25rem; }
+  &__section-title { color: var(--text-color); font-family: var(--font-family-heading); font-size: var(--font-size-lg); font-weight: 700; margin: 0; }
+
+  .b11-card__body {
+    .form-item { margin: 0 0 .875rem; }
+    .form-actions { margin: 1rem 0 0; }
+    .form-text,
+    .form-select { max-width: 100%; width: 100%; }
+  }
+
+  @media #{$laptop} {
+    &__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    &__forms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+
+.puls-screen-card {
+  height: 100%;
+
+  &__badges {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem;
+  }
+
+  &__body { display: flex; flex-direction: column; gap: .875rem; height: 100%; }
+  &__desc { color: var(--text-muted); font-size: var(--font-size-sm); margin: 0; }
+
+  &__footer {
+    display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+    width: 100%;
+  }
+
+  &__route { color: var(--text-muted); font-family: var(--font-family-mono); font-size: var(--puls-font-xs); }
+
+  &__tags {
+    display: flex; align-items: center; flex-wrap: wrap; gap: .375rem;
+    margin-top: auto;
+  }
+
+  &__title { font-family: var(--font-family-heading); font-size: var(--font-size-lg); font-weight: 700; margin: .625rem 0 0; }
+  &__title-wrap { width: 100%; }
+}
+
+.puls-kiosk-alert {
+  background: var(--puls-surface-subtle);
+  border-color: var(--brand-info);
+
+  &__body {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+  }
+
+  &__content { display: flex; flex-direction: column; gap: .25rem; }
+  &__url { font-family: var(--font-family-mono); font-size: var(--font-size-sm); word-break: break-all; }
+}
+
+// --- Брендинг и кнопки панели киоска (/tv, /sc/*) ------------------------
+.puls-kiosk-brand {
+  display: flex; align-items: center; gap: 1rem;
+
+  &__logo { border-radius: var(--control-radius-sm); display: block; flex-shrink: 0; }
+  &__sub { color: var(--text-muted); font-size: var(--font-size-sm); margin: .25rem 0 0; }
+}
+
+.b11-kiosk[data-theme="dark"] {
+  .puls-kiosk-theme-btn,
+  .puls-kiosk-nav-btn {
+    border-color: var(--border-color);
+    color: var(--text-color);
+
+    &:hover {
+      background-color: var(--surface-hover);
+      border-color: var(--brand-primary);
+    }
+  }
+}
+
+.puls-tv-pair__body { align-items: center; justify-content: center; }
+
+.puls-tv-pin-box {
+  max-width: 36rem; width: 100%;
+
+  &__body {
+    display: flex; align-items: center; flex-direction: column; gap: 1rem;
+    padding: 1.5rem 1rem; text-align: center;
+  }
+
+  &__code {
+    color: var(--brand-primary); font-family: var(--font-family-mono); font-size: clamp(2.5rem, 6vw, 4.5rem); font-weight: 700; letter-spacing: .2em;
+  }
+
+  &__label { color: var(--text-muted); font-size: var(--font-size-base); }
+  &__meta { color: var(--text-light); font-size: var(--font-size-sm); }
+  &__status { color: var(--text-color); font-size: var(--font-size-base); margin: 0; }
+  &__title { font-family: var(--font-family-heading); font-size: var(--font-size-h2); margin: 0; }
+}
+
+// --- Цеховой экран Агрохимикат (/sc/prod) --------------------------------
+.puls-kiosk-prod {
+  &__hero { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+  &__shifts { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+
+  @media #{$laptop} {
+    &__hero { grid-template-columns: 2fr 1fr; }
+    &__shifts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+
+.puls-kiosk-metric {
+  &__big { color: var(--brand-primary); font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; line-height: 1.1; }
+
+  &__body {
+    display: flex; flex-direction: column; gap: 1rem; justify-content: center;
+    height: 100%;
+  }
+
+  &__head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+    font-size: var(--font-size-lg);
+  }
+
+  &__val { color: var(--brand-primary); font-size: clamp(1.75rem, 3.2vw, 2.5rem); font-weight: 700; }
+}
+
+.puls-kiosk-progress {
+  display: flex; align-items: center; gap: 1rem;
+
+  &__fill {
+    background: var(--brand-success);
+    border-radius: var(--control-radius-lg);
+    height: 100%;
+    transition: width var(--transition-base);
+  }
+
+  &__pct { font-size: var(--font-size-base); white-space: nowrap; }
+
+  &__track {
+    background: var(--border-color-light);
+    border-radius: var(--control-radius-lg);
+    flex-grow: 1; height: .875rem;
+    overflow: hidden;
+  }
+}
+
+.puls-kiosk-shift-card {
+  &__header {
+    display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  }
+
+  &__title { font-family: var(--font-family-heading); font-size: var(--font-size-lg); font-weight: 700; margin: 0; }
+}
+
+.puls-kiosk-table {
+  th.is-num,
+  td.is-num { text-align: right; white-space: nowrap; }
+
+  tr.is-highlight { background: var(--surface-hover); font-weight: 700; }
+}
+
+// --- ТВ-панель ООО «Смола» (/sc/sm) --------------------------------------
+.puls-kiosk-sm__charts {
+  display: grid; grid-template-columns: 1fr; gap: 1.25rem;
+
+  @media #{$laptop} {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.puls-kiosk-chart-card__title { font-family: var(--font-family-heading); font-size: var(--font-size-base); font-weight: 700; margin: 0; }

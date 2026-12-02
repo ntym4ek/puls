@@ -1,0 +1,10 @@
+#<editor-fold defaultstate="collapsed" desc="Описание: клиентские библиотеки инспектора источников данных">
+# Назначение: подключает скрипт модального окна диагностики исключительно администраторам портала.
+#</editor-fold>
+inspector:
+  js:
+    js/puls-lineage.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - base11/native-dialog

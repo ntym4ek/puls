@@ -1,0 +1,14 @@
+#<editor-fold defaultstate="collapsed" desc="Описание: маршруты API инспектора происхождения данных виджетов">
+# Назначение: защищённый JSON-эндпоинт трассировки конкретного виджета.
+# Доступ разрешён исключительно администраторам (PulsAccessManager::isAdmin()).
+#</editor-fold>
+puls_lineage.api_inspect:
+  path: '/api/puls/widget/{widget_id}/lineage'
+  defaults:
+    _controller: '\Drupal\puls_lineage\Controller\LineageApiController::inspect'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_lineage\Controller\LineageApiController::access'
+  options:
+    no_cache: TRUE

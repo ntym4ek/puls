@@ -1,0 +1,459 @@
+{#
+/**
+ * @file
+ * Административный экран просмотра, фильтрации и дерева справочников (/admin/puls/dictionaries).
+ */
+#}
+{#<editor-fold defaultstate="collapsed" desc="Описание: шаблон страницы справочников портала Puls">#}
+{# Переменные: vocab, def, tabs, stats, filters, options, has_active_filters, view_mode, is_tree, tree_max_depth, #}
+{# columns, rows, pager, range_info, add_url, reset_url, tree_url, flat_url, base_url, sort, dir. #}
+{#</editor-fold>#}
+
+<div class="puls-admin-page puls-dict-page">
+  <nav class="puls-dict-nav" aria-label="Справочники портала">
+    <div class="b11-segmented puls-dict-nav__list">
+      {% for tab in tabs %}
+        <a
+          class="b11-segmented__item puls-dict-nav__item{% if tab.is_active %} is-active{% endif %}"
+          href="{{ tab.url }}"
+          title="{{ tab.label }}{% if tab.has_parent %} (иерархический справочник){% endif %}"
+        >
+          <span>{{ tab.label }}</span>
+          {% if tab.has_parent %}
+            <span class="puls-dict-nav__tree" title="Иерархическая структура">↳</span>
+          {% endif %}
+          <span class="puls-dict-nav__count tabular-nums">{{ tab.count|number_format(0, ',', ' ') }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </nav>
+
+  {% set structure_label = def.has_parent ? 'Дерево: ' ~ (tree_max_depth + 1) ~ ' ур.' : 'Плоский список' %}
+  {% set structure_caption = def.has_parent ? 'Связано по parent_id: ' ~ stats.with_parent : 'Без вложенности' %}
+
+  <div class="grid-auto puls-stat-strip" style="--b11-grid-min: 195px; --b11-grid-gap: 1rem;">
+    {% embed 'base11:stat-card' with {
+      label: 'Всего в справочнике',
+      value: stats.total|number_format(0, ',', ' '),
+      delta: structure_label,
+      caption: def.has_parent ? structure_caption : '',
+      trend: 'neutral',
+    } only %}
+      {% block icon %}
+        {{ icon('base11', 'copy', { size: 18 }) }}
+      {% endblock %}
+    {% endembed %}
+
+    {% set found_delta = is_tree
+      ? 'Узлов в дереве: ' ~ rows|length
+      : (range_info.total > 0 ? 'Показано ' ~ range_info.from ~ '–' ~ range_info.to : 'Нет совпадений') %}
+    {% embed 'base11:stat-card' with {
+      label: has_active_filters ? 'Найдено по фильтру' : 'По текущей выборке',
+      value: stats.filtered|number_format(0, ',', ' '),
+      delta: found_delta,
+      trend: stats.filtered > 0 ? 'up' : 'neutral',
+    } only %}
+      {% block icon %}
+        {{ icon('base11', 'search', { size: 18 }) }}
+      {% endblock %}
+    {% endembed %}
+
+    {% if def.has_active %}
+      {% embed 'base11:stat-card' with {
+        label: 'Активных записей',
+        value: stats.active|number_format(0, ',', ' '),
+        delta: stats.inactive > 0 ? 'Отключённых: ' ~ stats.inactive : 'Все активны',
+        trend: stats.inactive > 0 ? 'neutral' : 'up',
+      } only %}
+        {% block icon %}
+          {{ icon('base11', 'check', { size: 18 }) }}
+        {% endblock %}
+      {% endembed %}
+    {% endif %}
+
+    {% set src_parts = [] %}
+    {% for sk, scount in stats.sources %}
+      {% set slabel = sk == 'erp' ? '1С:ERP' : (sk == 'buh' ? '1С:БП' : (sk == 'manual' ? 'Ручной' : sk)) %}
+      {% set src_parts = src_parts|merge([slabel ~ ': ' ~ scount]) %}
+    {% endfor %}
+    {% set src_summary = src_parts is not empty ? src_parts|join(', ') : 'Ведётся вручную на портале' %}
+    {% embed 'base11:stat-card' with {
+      label: stats.empty_name > 0 ? 'Пустых названий' : 'Источник данных',
+      value: stats.empty_name > 0 ? ('' ~ stats.empty_name) : (def.has_source ? (stats.sources|length ~ ' ист.') : 'Ручной'),
+      delta: stats.empty_name > 0 ? 'Записи без имени из 1С' : src_summary,
+      caption: stats.empty_name > 0 ? src_summary : '',
+      trend: stats.empty_name > 0 ? 'down' : 'neutral',
+    } only %}
+      {% block icon %}
+        {{ icon('base11', stats.empty_name > 0 ? 'warning' : 'inbox', { size: 18 }) }}
+      {% endblock %}
+    {% endembed %}
+  </div>
+
+  <section class="b11-card puls-admin-card puls-dict-card">
+    <header class="b11-card__header puls-dict-card__header">
+      <div class="puls-dict-card__heading">
+        <div class="puls-dict-card__title-row">
+          <h1 class="puls-dict-card__title">{{ def.label }}</h1>
+          {% if def.has_parent %}
+            {{ include('base11:badge', {
+              text: 'Иерархия',
+              variant: 'info',
+              size: 'sm',
+              pill: true,
+            }, with_context = false) }}
+          {% endif %}
+        </div>
+        {% if def.description %}
+          <p class="puls-admin-card__desc">{{ def.description }}</p>
+        {% endif %}
+      </div>
+
+      <div class="puls-dict-card__toolbar">
+        {% if def.has_parent %}
+          <div class="b11-segmented" role="navigation" aria-label="Режим отображения">
+            <a class="b11-segmented__item{% if is_tree %} is-active{% endif %}" href="{{ tree_url }}">Дерево</a>
+            <a class="b11-segmented__item{% if not is_tree %} is-active{% endif %}" href="{{ flat_url }}">Список</a>
+          </div>
+        {% endif %}
+
+        {% if is_tree and rows is not empty %}
+          <div class="puls-dict-card__tree-actions">
+            <button type="button" class="button button--outline button--sm" data-b11-tree-expand-all="#puls-dict-table">
+              Развернуть всё
+            </button>
+            <button type="button" class="button button--outline button--sm" data-b11-tree-collapse-all="#puls-dict-table">
+              Свернуть всё
+            </button>
+          </div>
+        {% endif %}
+
+        {% if add_url %}
+          <a href="{{ add_url }}" class="button button--primary button--sm">
+            {{ icon('base11', 'plus', { size: 15 }) }}
+            <span>Добавить запись</span>
+          </a>
+        {% endif %}
+      </div>
+    </header>
+
+    <div class="puls-dict-card__filters">
+      <form method="get" action="{{ base_url }}" class="puls-dict-filters">
+        {% if def.has_parent %}
+          <input type="hidden" name="view" value="{{ view_mode }}">
+        {% endif %}
+        {% if not is_tree and sort %}
+          <input type="hidden" name="sort" value="{{ sort }}">
+          <input type="hidden" name="dir" value="{{ dir }}">
+        {% endif %}
+
+        <div class="puls-dict-filters__search">
+          <input
+            type="search"
+            name="q"
+            value="{{ filters.q }}"
+            class="form-text puls-dict-filters__input"
+            placeholder="Поиск по названию, коду, GUID или #ID..."
+            aria-label="Поиск по справочнику {{ def.label }}"
+            {% if is_tree %}data-b11-table-search="#puls-dict-table"{% endif %}
+          >
+        </div>
+
+        <div class="puls-dict-filters__controls">
+          {% if def.has_company %}
+            <select name="company_id" class="form-select puls-filter-bar__select" aria-label="Фильтр по предприятию" onchange="this.form.submit()">
+              {% for cid, cname in options.companies %}
+                <option value="{{ cid }}"{% if filters.company_id == cid %} selected{% endif %}>{{ cname }}</option>
+              {% endfor %}
+            </select>
+          {% endif %}
+
+          {% if def.has_source %}
+            <select name="source" class="form-select puls-filter-bar__select" aria-label="Фильтр по источнику" onchange="this.form.submit()">
+              {% for skey, slabel in options.sources %}
+                <option value="{{ skey }}"{% if filters.source == skey %} selected{% endif %}>{{ slabel }}</option>
+              {% endfor %}
+            </select>
+          {% endif %}
+
+          {% if vocab == 'client' and options.client_groups is not empty %}
+            <select name="client_group" class="form-select puls-filter-bar__select" aria-label="Фильтр по группе контрагентов" onchange="this.form.submit()">
+              <option value="">Все группы</option>
+              {% for grp in options.client_groups %}
+                <option value="{{ grp }}"{% if filters.client_group == grp %} selected{% endif %}>{{ grp }}</option>
+              {% endfor %}
+            </select>
+          {% endif %}
+
+          {% if vocab == 'nomenclature' and options.nom_types is not empty %}
+            <select name="nom_type" class="form-select puls-filter-bar__select" aria-label="Фильтр по виду номенклатуры" onchange="this.form.submit()">
+              <option value="">Все виды</option>
+              {% for nt in options.nom_types %}
+                <option value="{{ nt }}"{% if filters.nom_type == nt %} selected{% endif %}>{{ nt }}</option>
+              {% endfor %}
+            </select>
+          {% endif %}
+
+          {% if def.has_active %}
+            <select name="status" class="form-select puls-filter-bar__select" aria-label="Фильтр по статусу" onchange="this.form.submit()">
+              {% for st_key, st_label in options.statuses %}
+                <option value="{{ st_key }}"{% if filters.status == st_key %} selected{% endif %}>{{ st_label }}</option>
+              {% endfor %}
+            </select>
+          {% endif %}
+
+          {% if stats.empty_name > 0 %}
+            <select name="name_filter" class="form-select puls-filter-bar__select" aria-label="Фильтр по заполненности названия" onchange="this.form.submit()">
+              {% for nf_key, nf_label in options.name_filters %}
+                <option value="{{ nf_key }}"{% if filters.name_filter == nf_key %} selected{% endif %}>{{ nf_label }}</option>
+              {% endfor %}
+            </select>
+          {% endif %}
+
+          {% if not is_tree %}
+            <select name="per_page" class="form-select puls-filter-bar__select puls-dict-filters__per-page" aria-label="Записей на странице" onchange="this.form.submit()">
+              {% for pp in options.per_page %}
+                <option value="{{ pp }}"{% if filters.per_page == pp %} selected{% endif %}>По {{ pp }}</option>
+              {% endfor %}
+            </select>
+          {% endif %}
+
+          <button type="submit" class="button button--outline button--sm">Найти</button>
+
+          {% if has_active_filters %}
+            <a href="{{ reset_url }}" class="button button--outline button--sm">Сбросить</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+
+    <div class="b11-card__body puls-dict-card__body">
+      {% if rows is empty %}
+        {% embed 'base11:empty-state' with {
+          title: 'Записи не найдены',
+          description: has_active_filters ? 'Попробуйте изменить параметры поиска или сбросить активные фильтры.' : 'В выбранном справочнике пока нет записей.',
+          variant: 'plain',
+          heading_level: 'h2',
+        } only %}
+          {% block icon %}
+            {{ icon('base11', 'search', { size: 28 }) }}
+          {% endblock %}
+        {% endembed %}
+      {% else %}
+        <div class="table-responsive">
+          <table
+            id="puls-dict-table"
+            class="table table--compact table--hover puls-table puls-dict-table{% if is_tree %} table--sticky-col puls-tree-table{% else %} table--striped{% endif %}"
+            {% if is_tree %}
+              data-b11-tree-table
+              data-b11-tree-key="puls-dict-{{ vocab }}"
+            {% endif %}
+          >
+            <thead>
+              <tr>
+                {% for col in columns %}
+                  <th
+                    scope="col"
+                    class="{% if col.is_num %}puls-num{% endif %}{% if col.sortable %} is-sortable{% endif %}"
+                  >
+                    {% if col.sortable %}
+                      <a
+                        href="{{ col.sort_url }}"
+                        class="puls-dict-sort-link{% if col.sort_dir %} is-sorted is-sorted--{{ col.sort_dir }}{% endif %}"
+                      >
+                        <span>{{ col.label }}</span>
+                        <span class="puls-dict-sort-link__arrow" aria-hidden="true">
+                          {{- col.sort_dir == 'asc' ? '▲' : (col.sort_dir == 'desc' ? '▼' : '⇅') -}}
+                        </span>
+                      </a>
+                    {% else %}
+                      {{ col.label }}
+                    {% endif %}
+                  </th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+                <tr
+                  class="{% if is_tree %}puls-tree-row{% if row.has_children %} is-group-row{% endif %}{% if row.is_expanded %} is-expanded{% endif %}{% if row.is_ancestor_only %} is-ancestor-only{% endif %}{% endif %}{% if not row.is_active %} is-inactive-row{% endif %}"
+                  {% if is_tree %}
+                    data-row-id="{{ row.row_id }}"
+                    {% if row.parent_row_id %}data-parent-id="{{ row.parent_row_id }}"{% endif %}
+                    data-search-text="{{ row.search_text }}"
+                  {% endif %}
+                >
+                  {% for col in columns %}
+                    {% if col.key == 'name' %}
+                      <td>
+                        {% if is_tree %}
+                          <div class="puls-dict-tree__node" style="--puls-tree-depth: {{ row.depth }};" title="{{ row.path }}">
+                            {% if row.has_children %}
+                              <button
+                                type="button"
+                                class="b11-tree-toggle"
+                                data-b11-row-toggle="{{ row.row_id }}"
+                                aria-expanded="{{ row.is_expanded ? 'true' : 'false' }}"
+                                aria-label="Развернуть или свернуть {{ row.name ?: ('#' ~ row.id) }}"
+                              >
+                                {{ icon('base11', 'chevron-right', { size: 14 }) }}
+                              </button>
+                            {% else %}
+                              <span class="puls-dict-tree__spacer" aria-hidden="true"></span>
+                            {% endif %}
+
+                            <div class="puls-dict-tree__label">
+                              {% if row.is_empty_name %}
+                                <span class="puls-dict-empty-name">(без названия)</span>
+                              {% else %}
+                                <span class="puls-dict-name{% if row.has_children %} is-parent{% endif %}">{{ row.name }}</span>
+                              {% endif %}
+                              {% if row.has_children %}
+                                <span class="puls-dict-tree__count tabular-nums" title="Дочерних узлов">{{ row.children_count }}</span>
+                              {% endif %}
+                            </div>
+                          </div>
+                        {% else %}
+                          <div class="puls-dict-name-cell">
+                            <div class="puls-dict-name-cell__main">
+                              {% if row.is_empty_name %}
+                                <span class="puls-dict-empty-name">(без названия)</span>
+                              {% else %}
+                                <span class="puls-dict-name">{{ row.name }}</span>
+                              {% endif %}
+                              {% if row.is_excluded %}
+                                {{ include('base11:badge', {
+                                  text: 'Исключена',
+                                  variant: 'warning',
+                                  size: 'sm',
+                                }, with_context = false) }}
+                              {% endif %}
+                            </div>
+                            {% if def.has_parent and row.parent_name %}
+                              <div class="puls-dict-parent-hint">↳ {{ row.parent_name }}</div>
+                            {% endif %}
+                          </div>
+                        {% endif %}
+                      </td>
+                    {% elseif col.key == 'iso_code' %}
+                      <td><code>{{ row.iso_code }}</code></td>
+                    {% elseif col.key == 'artikul' %}
+                      <td class="tabular-nums">
+                        {% if row.artikul %}
+                          <code class="click-to-copy" data-copy-text="{{ row.artikul }}">{{ row.artikul }}</code>
+                        {% else %}
+                          <span class="text-muted">—</span>
+                        {% endif %}
+                      </td>
+                    {% elseif col.key == 'nom_type' %}
+                      <td>{{ row.nom_type ?: '—' }}</td>
+                    {% elseif col.key == 'unit' %}
+                      <td>{{ row.unit ?: '—' }}</td>
+                    {% elseif col.key == 'inn' %}
+                      <td class="tabular-nums">
+                        {% if row.inn %}
+                          <code class="click-to-copy" data-copy-text="{{ row.inn }}">{{ row.inn }}</code>
+                        {% else %}
+                          <span class="text-muted">—</span>
+                        {% endif %}
+                      </td>
+                    {% elseif col.key == 'client_group' %}
+                      <td>
+                        {% if row.client_group %}
+                          {{ include('base11:badge', {
+                            text: row.client_group,
+                            variant: 'neutral',
+                            size: 'sm',
+                          }, with_context = false) }}
+                        {% else %}
+                          <span class="text-muted">—</span>
+                        {% endif %}
+                      </td>
+                    {% elseif col.key == 'region_name' %}
+                      <td>{{ row.region_name ?: '—' }}</td>
+                    {% elseif col.key == 'code' %}
+                      <td>
+                        {% if row.code %}
+                          <code>{{ row.code }}</code>
+                        {% else %}
+                          <span class="text-muted">—</span>
+                        {% endif %}
+                      </td>
+                    {% elseif col.key == 'sort_order' %}
+                      <td class="puls-num tabular-nums">{{ row.sort_order }}</td>
+                    {% elseif col.key == 'company' %}
+                      <td>{{ row.company }}</td>
+                    {% elseif col.key == 'source' %}
+                      <td>
+                        {{ include('base11:badge', {
+                          text: row.source_label,
+                          variant: row.source_variant,
+                          size: 'sm',
+                        }, with_context = false) }}
+                      </td>
+                    {% elseif col.key == 'external_id' %}
+                      <td>
+                        {% if row.external_id %}
+                          <code
+                            class="puls-dict-guid click-to-copy"
+                            data-copy-text="{{ row.external_id }}"
+                            title="{{ row.external_id }}"
+                          >{{ row.external_id_short }}</code>
+                        {% else %}
+                          <span class="text-muted">—</span>
+                        {% endif %}
+                      </td>
+                    {% elseif col.key == 'status' %}
+                      <td>
+                        {{ include('base11:badge', {
+                          text: row.status_label,
+                          variant: row.status_variant,
+                          size: 'sm',
+                        }, with_context = false) }}
+                      </td>
+                    {% elseif col.key == 'id' %}
+                      <td class="puls-num tabular-nums text-muted">#{{ row.id }}</td>
+                    {% elseif col.key == 'actions' %}
+                      <td>
+                        {% if row.can_edit %}
+                          <a href="{{ row.edit_url }}" class="button button--outline button--sm">Изменить</a>
+                        {% else %}
+                          <span class="puls-dict-readonly">Импорт 1С</span>
+                        {% endif %}
+                      </td>
+                    {% endif %}
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+
+              {% if is_tree %}
+                <tr class="b11-table-empty is-tree-hidden">
+                  <td colspan="{{ columns|length }}">По вашему запросу ничего не найдено.</td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if not is_tree and rows is not empty %}
+      <footer class="b11-card__footer puls-dict-card__footer">
+        <div class="puls-dict-card__range text-muted">
+          Показано <strong>{{ range_info.from }}–{{ range_info.to }}</strong> из <strong>{{ range_info.total|number_format(0, ',', ' ') }}</strong> записей
+        </div>
+        {% if pager %}
+          <div class="puls-dict-card__pager">
+            {{ pager }}
+          </div>
+        {% endif %}
+      </footer>
+    {% elseif is_tree and rows is not empty %}
+      <footer class="b11-card__footer puls-dict-card__footer">
+        <div class="puls-dict-card__range text-muted">
+          Узлов в дереве: <strong>{{ rows|length }}</strong> (совпадений по фильтру: <strong>{{ range_info.total }}</strong>)
+        </div>
+      </footer>
+    {% endif %}
+  </section>
+</div>

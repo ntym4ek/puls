@@ -1,0 +1,8 @@
+name: Puls Core
+type: module
+description: 'Ядро портала Puls: 3 системные роли, строгий белый список прав, реестр секций и аутентификация.'
+package: Puls
+core_version_requirement: ^11
+dependencies:
+  - drupal:phpass
+  - puls_storage:puls_storage

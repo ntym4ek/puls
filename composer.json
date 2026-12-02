@@ -15,6 +15,7 @@
         }
     ],
     "require": {
+        "chillerlan/php-qrcode": "^6.0",
         "composer/installers": "^2.3",
         "drupal/admin_toolbar": "^3.6",
         "drupal/admin_user_language": "^1.2",

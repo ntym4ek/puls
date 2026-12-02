@@ -1,0 +1,254 @@
+{#
+/**
+ * @file
+ * Интерактивный 3-уровневый TreeGrid реестра реализаций ДЗ (Контрагент -> Договор -> Документ).
+ */
+#}
+
+{% if registry.clients is empty %}
+  {{ include('base11:empty-state', {
+    title: 'По выбранному предприятию открытая дебиторка в реестре не найдена',
+    description: 'Данные по отдельным документам реализации появятся после загрузки выгрузки 1С или отсутствуют на текущем юрлице.',
+    heading_level: 'h3',
+    variant: 'plain'
+  }, with_context = false) }}
+{% else %}
+  <div class="puls-registry" data-puls-registry="{{ tree_key }}">
+    <div class="b11-filter-bar puls-registry__controls">
+      <div class="b11-filter-bar__group">
+        <input
+          type="search"
+          class="form-text puls-registry__search"
+          placeholder="Поиск: контрагент, ИНН, договор, № документа..."
+          data-b11-table-search="#puls-tree-{{ tree_key }}"
+          aria-label="Поиск по реестру задолженности"
+        >
+
+        <div class="b11-segmented" role="group" aria-label="Быстрый фильтр документов">
+          <button type="button" class="b11-segmented__item is-active" data-puls-reg-filter="all">
+            Все ({{ registry.totals.docs_count }})
+          </button>
+          <button type="button" class="b11-segmented__item" data-puls-reg-filter="overdue">
+            Просрочка ({{ registry.totals.overdue_docs }})
+          </button>
+          <button type="button" class="b11-segmented__item" data-puls-reg-filter="legal">
+            У юристов ({{ registry.totals.legal_docs }})
+          </button>
+        </div>
+      </div>
+
+      <div class="b11-filter-bar__group">
+        <button type="button" class="button button--outline button--sm" data-b11-tree-expand-all="#puls-tree-{{ tree_key }}">
+          Развернуть все
+        </button>
+        <button type="button" class="button button--outline button--sm" data-b11-tree-collapse-all="#puls-tree-{{ tree_key }}">
+          Свернуть все
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table
+        id="puls-tree-{{ tree_key }}"
+        class="table table--compact table--hover table--sticky-col puls-tree-table"
+        data-b11-tree-table
+        data-b11-tree-key="{{ tree_key }}"
+      >
+        <thead>
+          <tr>
+            <th>Контрагент / Договор / Документ</th>
+            {% if is_group %}
+              <th>Предприятие</th>
+            {% endif %}
+            <th data-sort="date">Дата док.</th>
+            <th data-sort="date">Срок оплаты</th>
+            <th class="puls-num" data-sort="number">Сумма док., ₽</th>
+            <th class="puls-num" data-sort="number">Остаток долга, ₽</th>
+            <th class="puls-num" data-sort="number">Просрочка, ₽</th>
+            <th class="puls-num" data-sort="number">Дн. просрочки</th>
+            <th>Статус</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for client in registry.clients %}
+            <tr
+              class="puls-tree-row puls-tree-row--client"
+              data-row-id="{{ client.row_id }}"
+              data-depth="0"
+              data-overdue="{{ client.has_overdue ? '1' : '0' }}"
+              data-legal="{{ client.has_legal ? '1' : '0' }}"
+            >
+              <td>
+                <div class="puls-tree-cell puls-tree-cell--depth-0">
+                  <button
+                    type="button"
+                    class="b11-tree-toggle"
+                    data-b11-row-toggle="{{ client.row_id }}"
+                    aria-expanded="false"
+                    aria-label="Развернуть договоры контрагента {{ client.name }}"
+                  >
+                    {{ icon('base11', 'chevron-right', { size: 14 }) }}
+                  </button>
+                  <strong>{{ client.name }}</strong>
+                  {% if client.inn %}
+                    <small class="text-muted tabular-nums">({{ client.inn }})</small>
+                  {% endif %}
+                  {% if client.client_group %}
+                    <small class="text-muted">{{ client.client_group }}</small>
+                  {% endif %}
+                </div>
+              </td>
+              {% if is_group %}
+                <td class="text-muted">—</td>
+              {% endif %}
+              <td data-sort-value="0">—</td>
+              <td data-sort-value="0">—</td>
+              <td class="puls-num" data-sort-value="{{ client.doc_amount }}">
+                {{ client.doc_amount|number_format(0, ',', ' ') }}
+              </td>
+              <td class="puls-num" data-sort-value="{{ client.debt_amount }}">
+                <strong>{{ client.debt_amount|number_format(0, ',', ' ') }}</strong>
+              </td>
+              <td class="puls-num{% if client.overdue_amount > 0 %} puls-delta--neg{% endif %}" data-sort-value="{{ client.overdue_amount }}">
+                {{ client.overdue_amount|number_format(0, ',', ' ') }}
+              </td>
+              <td class="puls-num" data-sort-value="{{ client.max_overdue_days }}">
+                {% if client.max_overdue_days > 0 %}
+                  до {{ client.max_overdue_days }} дн.
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                {% if client.has_legal %}
+                  {{ include('base11:badge', { text: 'У юристов', variant: 'danger', size: 'sm', pill: true }, with_context = false) }}
+                {% elseif client.has_overdue %}
+                  {{ include('base11:badge', { text: 'Просрочена', variant: 'warning', size: 'sm', pill: true }, with_context = false) }}
+                {% else %}
+                  {{ include('base11:badge', { text: 'В сроке', variant: 'success', size: 'sm', pill: true }, with_context = false) }}
+                {% endif %}
+              </td>
+            </tr>
+
+            {% for contract in client.contracts %}
+              <tr
+                class="puls-tree-row puls-tree-row--contract is-tree-hidden"
+                data-row-id="{{ contract.row_id }}"
+                data-parent-id="{{ contract.parent_id }}"
+                data-depth="1"
+                data-overdue="{{ contract.has_overdue ? '1' : '0' }}"
+                data-legal="{{ contract.has_legal ? '1' : '0' }}"
+              >
+                <td>
+                  <div class="puls-tree-cell puls-tree-cell--depth-1">
+                    <button
+                      type="button"
+                      class="b11-tree-toggle"
+                      data-b11-row-toggle="{{ contract.row_id }}"
+                      aria-expanded="false"
+                      aria-label="Развернуть документы договора"
+                    >
+                      {{ icon('base11', 'chevron-right', { size: 14 }) }}
+                    </button>
+                    <span>{{ contract.title }}</span>
+                  </div>
+                </td>
+                {% if is_group %}
+                  <td class="text-muted">—</td>
+                {% endif %}
+                <td data-sort-value="0">—</td>
+                <td data-sort-value="0">—</td>
+                <td class="puls-num" data-sort-value="{{ contract.doc_amount }}">
+                  {{ contract.doc_amount|number_format(0, ',', ' ') }}
+                </td>
+                <td class="puls-num" data-sort-value="{{ contract.debt_amount }}">
+                  {{ contract.debt_amount|number_format(0, ',', ' ') }}
+                </td>
+                <td class="puls-num{% if contract.overdue_amount > 0 %} puls-delta--neg{% endif %}" data-sort-value="{{ contract.overdue_amount }}">
+                  {{ contract.overdue_amount|number_format(0, ',', ' ') }}
+                </td>
+                <td class="puls-num" data-sort-value="{{ contract.max_overdue_days }}">
+                  {% if contract.max_overdue_days > 0 %}
+                    до {{ contract.max_overdue_days }} дн.
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  {% if contract.has_legal %}
+                    {{ include('base11:badge', { text: 'У юристов', variant: 'danger', size: 'sm', pill: true }, with_context = false) }}
+                  {% elseif contract.has_overdue %}
+                    {{ include('base11:badge', { text: 'Просрочена', variant: 'warning', size: 'sm', pill: true }, with_context = false) }}
+                  {% else %}
+                    {{ include('base11:badge', { text: 'В сроке', variant: 'success', size: 'sm', pill: true }, with_context = false) }}
+                  {% endif %}
+                </td>
+              </tr>
+
+              {% for doc in contract.docs %}
+                <tr
+                  class="puls-tree-row puls-tree-row--doc is-tree-hidden"
+                  data-row-id="{{ doc.row_id }}"
+                  data-parent-id="{{ doc.parent_id }}"
+                  data-depth="2"
+                  data-overdue="{{ doc.is_overdue ? '1' : '0' }}"
+                  data-legal="{{ doc.in_legal ? '1' : '0' }}"
+                >
+                  <td>
+                    <div class="puls-tree-cell puls-tree-cell--depth-2">
+                      <span>Реализация № {{ doc.doc_num ?: 'б/н' }}</span>
+                      {% if doc.order_num %}
+                        <small class="text-muted">Заказ {{ doc.order_num }}</small>
+                      {% endif %}
+                    </div>
+                  </td>
+                  {% if is_group %}
+                    <td>{{ doc.company_short }}</td>
+                  {% endif %}
+                  <td data-sort-value="{{ doc.doc_date_raw }}">{{ doc.doc_date ?: '—' }}</td>
+                  <td data-sort-value="{{ doc.due_date_raw }}">{{ doc.due_date ?: '—' }}</td>
+                  <td class="puls-num" data-sort-value="{{ doc.doc_amount }}">
+                    {{ doc.doc_amount|number_format(0, ',', ' ') }}
+                  </td>
+                  <td class="puls-num" data-sort-value="{{ doc.debt_amount }}">
+                    <strong>{{ doc.debt_amount|number_format(0, ',', ' ') }}</strong>
+                  </td>
+                  <td class="puls-num{% if doc.is_overdue %} puls-delta--neg{% endif %}" data-sort-value="{{ doc.is_overdue ? doc.debt_amount : 0 }}">
+                    {{ doc.is_overdue ? doc.debt_amount|number_format(0, ',', ' ') : '0' }}
+                  </td>
+                  <td class="puls-num" data-sort-value="{{ doc.overdue_days }}">
+                    {{ doc.overdue_days > 0 ? doc.overdue_days ~ ' дн.' : '0' }}
+                  </td>
+                  <td>
+                    {% if doc.in_legal %}
+                      {{ include('base11:badge', { text: 'У юристов', variant: 'danger', size: 'sm', pill: true }, with_context = false) }}
+                    {% elseif doc.is_overdue %}
+                      {{ include('base11:badge', { text: 'Просрочка', variant: 'warning', size: 'sm', pill: true }, with_context = false) }}
+                    {% else %}
+                      {{ include('base11:badge', { text: 'В сроке', variant: 'success', size: 'sm', pill: true }, with_context = false) }}
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            {% endfor %}
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th>Итого ({{ registry.totals.clients_count }} контр., {{ registry.totals.docs_count }} док.)</th>
+            {% if is_group %}
+              <th></th>
+            {% endif %}
+            <th></th>
+            <th></th>
+            <th class="puls-num">{{ registry.totals.doc_amount|number_format(0, ',', ' ') }}</th>
+            <th class="puls-num">{{ registry.totals.debt_amount|number_format(0, ',', ' ') }}</th>
+            <th class="puls-num puls-delta--neg">{{ registry.totals.overdue_amount|number_format(0, ',', ' ') }}</th>
+            <th></th>
+            <th></th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+{% endif %}

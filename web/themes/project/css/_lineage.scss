@@ -1,0 +1,269 @@
+// =========================================================================
+// Стили инспектора происхождения данных виджетов (puls_lineage, только для админа).
+// =========================================================================
+
+@use '../../base11/css/supplies/b11-grid-variables' as *;
+
+//<editor-fold defaultstate="collapsed" desc="Описание: стили триггеров и модального окна диагностики Data Lineage">
+// Назначение: оформляет административную панель над KPI-полосой (.puls-kpi-block),
+// компактную кнопку в карточке виджета (.puls-widget__lineage-btn) и трёхвкладочный
+// интерфейс диалогового окна (.puls-dialog--lineage / .puls-lineage).
+//</editor-fold>
+
+// --- Кнопка инспектора в карточке виджета и над полосой KPI --------------
+.puls-widget__lineage-btn {
+  --btn-border-color: var(--border-color);
+  --btn-color: var(--text-muted);
+
+  &:hover {
+    --btn-border-color: var(--brand-primary);
+    --btn-color: var(--brand-primary);
+  }
+}
+
+.puls-kpi-block {
+  margin-bottom: 1rem;
+
+  &__bar {
+    display: flex; align-items: center; justify-content: flex-end;
+    margin-bottom: .5rem;
+  }
+
+  .puls-kpi-strip,
+  .puls-kpi-row { margin-bottom: 0; }
+}
+
+.puls-lineage-kpi-btn {
+  --btn-border-color: var(--border-color);
+  --btn-color: var(--text-muted);
+  display: inline-flex; align-items: center; gap: .375rem;
+  font-size: var(--puls-font-xs);
+  min-height: 1.75rem;
+  padding: .25rem .625rem;
+
+  &:hover {
+    --btn-border-color: var(--brand-primary);
+    --btn-color: var(--brand-primary);
+  }
+}
+
+// --- Модальное окно диагностики Data Lineage ------------------------------
+dialog.puls-dialog--lineage {
+  max-width: min(96vw, 76rem); width: 100%;
+
+  .b11-dialog__footer { justify-content: space-between; }
+}
+
+.puls-lineage {
+  &__header-info {
+    display: flex; flex-direction: column; gap: .25rem;
+    min-width: 0;
+  }
+
+  &__header-sub { color: var(--text-muted); font-family: monospace; font-size: var(--puls-font-xs); }
+
+  &__body {
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+
+  &__loading {
+    &[hidden] { display: none; }
+  }
+
+  &__content {
+    display: flex; flex-direction: column; gap: 1rem;
+
+    &[hidden] { display: none; }
+  }
+
+  &__summary {
+    display: flex; flex-direction: column; gap: .5rem;
+  }
+
+  &__badges {
+    display: flex; flex-wrap: wrap; gap: .375rem;
+  }
+
+  &__badge {
+    background: var(--puls-surface-subtle);
+    border: 1px solid var(--border-color-light); border-radius: var(--control-radius-sm);
+    color: var(--text-color); font-size: var(--puls-font-xs);
+    display: inline-flex; align-items: center; gap: .25rem;
+    padding: .25rem .5rem;
+    white-space: nowrap;
+
+    &--ok {
+      background: var(--puls-pos-bg);
+      border-color: var(--puls-pos-color);
+      color: var(--puls-pos-color);
+    }
+
+    &--warn {
+      background: var(--puls-warn-bg);
+      border-color: var(--puls-warn-color);
+      color: var(--puls-warn-color);
+    }
+
+    &--error {
+      background: var(--puls-neg-bg);
+      border-color: var(--puls-neg-color);
+      color: var(--puls-neg-color);
+    }
+
+    &--manual {
+      background: var(--puls-warn-bg);
+      border-color: var(--puls-warn-color);
+      color: var(--puls-warn-color);
+    }
+
+    &--erp {
+      background: var(--puls-surface-subtle);
+      border-color: var(--brand-info);
+      color: var(--brand-info);
+    }
+
+    &--buh {
+      background: var(--puls-surface-subtle);
+      border-color: var(--brand-primary);
+      color: var(--brand-primary);
+    }
+
+    &--cbr {
+      background: var(--puls-pos-bg);
+      border-color: var(--puls-pos-color);
+      color: var(--puls-pos-color);
+    }
+  }
+
+  &__notice {
+    background: var(--puls-warn-bg);
+    border: 1px solid var(--puls-warn-color); border-radius: var(--control-radius-sm);
+    color: var(--text-color); font-size: var(--font-size-sm);
+    padding: .5rem .75rem;
+  }
+
+  &__tabs { align-self: flex-start; }
+
+  &__pane {
+    display: flex; flex-direction: column; gap: 1rem;
+    min-width: 0;
+
+    &[hidden] { display: none; }
+  }
+
+  &__section {
+    display: flex; flex-direction: column; gap: .5rem;
+  }
+
+  &__section-title {
+    color: var(--text-color); font-family: var(--font-family-heading); font-size: var(--font-size-sm); font-weight: 700;
+    margin: 0;
+  }
+
+  &__chain {
+    display: flex; flex-direction: column; gap: .5rem;
+    list-style: none;
+    margin: 0; padding: 0;
+  }
+
+  &__chain-item {
+    background: var(--puls-surface-subtle);
+    border: 1px solid var(--border-color-light); border-radius: var(--control-radius-sm);
+    padding: .5rem .75rem;
+  }
+
+  &__chain-head {
+    display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;
+    font-size: var(--font-size-sm);
+  }
+
+  &__step {
+    background: var(--brand-primary);
+    border-radius: var(--control-radius-sm);
+    color: var(--surface-card); font-size: var(--puls-font-xs); font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    min-width: 1.5rem; height: 1.5rem;
+    padding: 0 .25rem;
+  }
+
+  &__role {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color); border-radius: var(--control-radius-sm);
+    color: var(--brand-primary); font-size: var(--puls-font-xs); font-weight: 600;
+    padding: .125rem .375rem;
+  }
+
+  &__loc { color: var(--text-muted); font-family: monospace; font-size: var(--puls-font-xs); }
+  &__doc { color: var(--text-muted); font-size: var(--font-size-sm); margin-top: .25rem; }
+  &__subtext { color: var(--text-muted); font-size: var(--puls-font-xs); margin-top: .125rem; }
+
+  &__table {
+    td { vertical-align: top; }
+  }
+
+  &__chip {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color-light); border-radius: var(--control-radius-sm);
+    display: inline-block;
+    font-size: var(--puls-font-xs);
+    margin: .125rem;
+    padding: .125rem .375rem;
+  }
+
+  &__list {
+    display: flex; flex-direction: column; gap: .375rem;
+    font-size: var(--font-size-sm);
+    margin: 0; padding-left: 1.25rem;
+  }
+
+  &__origin-list {
+    display: flex; flex-direction: column; gap: .375rem;
+    font-size: var(--puls-font-xs);
+    margin: .375rem 0 0; padding-left: 1rem;
+  }
+
+  &__streams,
+  &__queries {
+    display: flex; flex-direction: column; gap: .75rem;
+  }
+
+  &__stream-card,
+  &__query-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color-light); border-radius: var(--control-radius-md);
+    display: flex; flex-direction: column; gap: .5rem;
+    padding: .75rem;
+  }
+
+  &__stream-head,
+  &__query-head {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem;
+  }
+
+  &__stream-meta {
+    color: var(--text-muted); font-size: var(--puls-font-xs);
+    display: flex; flex-wrap: wrap; gap: .75rem;
+  }
+
+  &__query-call { color: var(--text-muted); font-family: monospace; font-size: var(--puls-font-xs); word-break: break-word; }
+
+  &__sql {
+    background: var(--puls-surface-subtle);
+    border: 1px solid var(--border-color-light); border-radius: var(--control-radius-sm);
+    font-size: var(--puls-font-xs);
+    margin: 0; max-height: 14rem; overflow: auto;
+    padding: .5rem .75rem;
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  &__footer {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem;
+  }
+
+  &__copy-status { color: var(--puls-pos-color); font-size: var(--font-size-sm); font-weight: 500; }
+  &__footer-actions { display: flex; align-items: center; gap: .5rem; }
+
+  @media #{$pad} {
+    &__stream-meta { gap: .5rem 1.25rem; }
+  }
+}

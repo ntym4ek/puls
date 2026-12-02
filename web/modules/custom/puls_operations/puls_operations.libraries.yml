@@ -1,0 +1,16 @@
+# Клиентские скрипты операционных разделов.
+
+debt_registry:
+  js:
+    js/debt-registry.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - base11/table-interactive
+
+kiosk:
+  js:
+    js/kiosk.js: {}
+  dependencies:
+    - core/drupal
+    - core/once

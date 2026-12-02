@@ -1,0 +1,11 @@
+# Клиентские библиотеки интерактивных BI-виджетов Пульс.
+
+widgets:
+  js:
+    js/puls-widgets.js: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once
+    - base11/echarts
+    - base11/native-dialog

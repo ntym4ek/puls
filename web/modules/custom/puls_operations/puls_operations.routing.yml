@@ -1,0 +1,130 @@
+puls_operations.debt_export:
+  path: '/d/debt/export/{target}'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\DebtExportController::export'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_operations\Controller\DebtExportController::access'
+    target: 'debitors|creditors|credits_loans|credits_13pts|registry'
+  options:
+    no_cache: TRUE
+
+puls_operations.bank_export:
+  path: '/d/bank/export'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\BankExportController::export'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_operations\Controller\BankExportController::access'
+  options:
+    no_cache: TRUE
+
+puls_operations.inventory_export:
+  path: '/d/inventory/export/{target}'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\InventoryExportController::export'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_operations\Controller\InventoryExportController::access'
+    target: 'brief|critical'
+  options:
+    no_cache: TRUE
+
+puls_operations.procurement_export:
+  path: '/d/procurement/export'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\ProcurementExportController::export'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_operations\Controller\ProcurementExportController::access'
+  options:
+    no_cache: TRUE
+
+puls_operations.registrations_export:
+  path: '/d/registrations/export'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\RegistrationsExportController::export'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_operations\Controller\RegistrationsExportController::access'
+  options:
+    no_cache: TRUE
+
+# --- Каталог инфоэкранов и ТВ-киоски (Фаза 7) ------------------------------
+puls_operations.screens_hub:
+  path: '/screens'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\ScreensHubController::overview'
+    _title: 'Инфоэкраны (ТВ)'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_operations\Controller\ScreensHubController::access'
+  options:
+    no_cache: TRUE
+
+puls_operations.screens_revoke:
+  path: '/screens/token/{id}/revoke'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\ScreensHubController::revoke'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_operations\Controller\ScreensHubController::access'
+    _csrf_token: 'TRUE'
+    id: '\d+'
+
+puls_operations.screens_delete:
+  path: '/screens/token/{id}/delete'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\ScreensHubController::delete'
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_operations\Controller\ScreensHubController::access'
+    _csrf_token: 'TRUE'
+    id: '\d+'
+
+puls_operations.tv_pair:
+  path: '/tv'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\KioskController::tvPair'
+    _title: 'Подключение инфоэкрана'
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+
+puls_operations.tv_poll:
+  path: '/api/puls/tv/poll'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\KioskController::tvPoll'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+
+puls_operations.screen_view:
+  path: '/sc/{code}'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\KioskController::screenView'
+    _title_callback: '\Drupal\puls_operations\Controller\KioskController::screenTitle'
+  requirements:
+    _access: 'TRUE'
+    code: '[a-z0-9_-]+'
+  options:
+    no_cache: TRUE
+
+puls_operations.screen_live_data:
+  path: '/api/puls/sc/{code}/data'
+  defaults:
+    _controller: '\Drupal\puls_operations\Controller\KioskController::screenLiveData'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+    code: '[a-z0-9_-]+'
+  options:
+    no_cache: TRUE

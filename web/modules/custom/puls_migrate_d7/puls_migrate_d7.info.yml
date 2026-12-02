@@ -1,0 +1,9 @@
+name: Puls Migrate D7
+type: module
+description: 'Перенос пользователей, прав доступа, справочников, фактов и реестров из Drupal 7 и загрузка продакшен-бэкапов БД.'
+package: Puls
+core_version_requirement: ^11
+dependencies:
+  - drupal:phpass
+  - puls_core:puls_core
+  - puls_storage:puls_storage

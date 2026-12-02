@@ -1,0 +1,187 @@
+{#
+/**
+ * @file
+ * Интерактивный 3-уровневый TreeGrid реестра банковских выписок (/d/bank).
+ */
+#}
+
+<div class="puls-registry" data-puls-registry="{{ tree_key }}">
+  <div class="b11-filter-bar puls-registry__controls">
+    <div class="b11-filter-bar__group">
+      <form method="get" class="puls-date-nav">
+        <input type="hidden" name="company" value="{{ company_code }}">
+        <input type="hidden" name="month" value="{{ month }}">
+        <input type="hidden" name="year" value="{{ year }}">
+        {% if prev_url %}
+          <a href="{{ prev_url }}" class="button button--outline button--sm" title="Предыдущий день с выписками">← Пред.</a>
+        {% endif %}
+        <input
+          type="date"
+          name="date"
+          value="{{ report.date }}"
+          class="form-text puls-date-nav__input"
+          aria-label="Дата выписки"
+          onchange="this.form.submit()"
+        >
+        {% if next_url %}
+          <a href="{{ next_url }}" class="button button--outline button--sm" title="Следующий день с выписками">След. →</a>
+        {% endif %}
+      </form>
+
+      <input
+        type="search"
+        class="form-text puls-registry__search"
+        placeholder="Поиск: предприятие, контрагент, назначение..."
+        data-b11-table-search="#puls-tree-{{ tree_key }}"
+        aria-label="Поиск по банковским выпискам"
+      >
+
+      <div class="b11-segmented" role="group" aria-label="Тип счёта">
+        <button type="button" class="b11-segmented__item is-active" data-puls-reg-filter="all">Все</button>
+        <button type="button" class="b11-segmented__item" data-puls-reg-filter="acc:bank">Банк</button>
+        <button type="button" class="b11-segmented__item" data-puls-reg-filter="acc:deposit">Депозиты</button>
+        <button type="button" class="b11-segmented__item" data-puls-reg-filter="acc:cash">Касса</button>
+      </div>
+    </div>
+
+    <div class="b11-filter-bar__group">
+      <button type="button" class="button button--outline button--sm" data-b11-tree-expand-all="#puls-tree-{{ tree_key }}">
+        Развернуть все
+      </button>
+      <button type="button" class="button button--outline button--sm" data-b11-tree-collapse-all="#puls-tree-{{ tree_key }}">
+        Свернуть все
+      </button>
+    </div>
+  </div>
+
+  {% if report.companies is empty %}
+    {{ include('base11:empty-state', {
+      title: 'На дату ' ~ report.date_formatted ~ ' банковские выписки не загружены',
+      description: 'Выберите другую дату в календаре или загрузите файл scrum_fn_bank_doc_*.json.',
+      heading_level: 'h3',
+      variant: 'plain'
+    }, with_context = false) }}
+  {% else %}
+    <div class="table-responsive">
+      <table
+        id="puls-tree-{{ tree_key }}"
+        class="table table--compact table--hover table--sticky-col puls-tree-table"
+        data-b11-tree-table
+        data-b11-tree-key="{{ tree_key }}"
+      >
+        <thead>
+          <tr>
+            <th>Предприятие / Счёт / Платёж</th>
+            <th>Контрагент / Назначение</th>
+            <th class="puls-num" data-sort="number">На начало дня, ₽</th>
+            <th class="puls-num" data-sort="number">Приход, ₽</th>
+            <th class="puls-num" data-sort="number">Расход, ₽</th>
+            <th class="puls-num" data-sort="number">На конец дня, ₽</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for comp in report.companies %}
+            <tr
+              class="puls-tree-row puls-tree-row--client"
+              data-row-id="{{ comp.row_id }}"
+              data-depth="0"
+              data-filterable="1"
+            >
+              <td>
+                <div class="puls-tree-cell puls-tree-cell--depth-0">
+                  <button
+                    type="button"
+                    class="b11-tree-toggle"
+                    data-b11-row-toggle="{{ comp.row_id }}"
+                    aria-expanded="false"
+                    aria-label="Развернуть счета организации {{ comp.name }}"
+                  >
+                    {{ icon('base11', 'chevron-right', { size: 14 }) }}
+                  </button>
+                  <strong>{{ comp.name }}</strong>
+                </div>
+              </td>
+              <td class="text-muted">Документов: {{ comp.docs_count }}</td>
+              <td class="puls-num tabular-nums" data-sort-value="{{ comp.start }}">{{ comp.start|number_format(2, ',', ' ') }}</td>
+              <td class="puls-num tabular-nums puls-delta--pos" data-sort-value="{{ comp.income }}">{{ comp.income|number_format(2, ',', ' ') }}</td>
+              <td class="puls-num tabular-nums puls-delta--neg" data-sort-value="{{ comp.outcome }}">{{ comp.outcome|number_format(2, ',', ' ') }}</td>
+              <td class="puls-num tabular-nums" data-sort-value="{{ comp.end }}"><strong>{{ comp.end|number_format(2, ',', ' ') }}</strong></td>
+            </tr>
+
+            {% for acc in comp.accounts %}
+              <tr
+                class="puls-tree-row puls-tree-row--contract is-tree-hidden"
+                data-row-id="{{ acc.row_id }}"
+                data-parent-id="{{ acc.parent_id }}"
+                data-depth="1"
+                data-acc-type="{{ acc.type_code }}"
+                data-filterable="1"
+              >
+                <td>
+                  <div class="puls-tree-cell puls-tree-cell--depth-1">
+                    {% if acc.docs is not empty %}
+                      <button
+                        type="button"
+                        class="b11-tree-toggle"
+                        data-b11-row-toggle="{{ acc.row_id }}"
+                        aria-expanded="false"
+                        aria-label="Показать платежи ({{ acc.label }})"
+                      >
+                        {{ icon('base11', 'chevron-right', { size: 14 }) }}
+                      </button>
+                    {% endif %}
+                    <span>{{ acc.label }}</span>
+                  </div>
+                </td>
+                <td class="text-muted">{{ acc.docs|length > 0 ? acc.docs|length ~ ' платежей' : 'Без движений' }}</td>
+                <td class="puls-num tabular-nums" data-sort-value="{{ acc.start }}">{{ acc.start|number_format(2, ',', ' ') }}</td>
+                <td class="puls-num tabular-nums" data-sort-value="{{ acc.income }}">{{ acc.income|number_format(2, ',', ' ') }}</td>
+                <td class="puls-num tabular-nums" data-sort-value="{{ acc.outcome }}">{{ acc.outcome|number_format(2, ',', ' ') }}</td>
+                <td class="puls-num tabular-nums" data-sort-value="{{ acc.end }}">{{ acc.end|number_format(2, ',', ' ') }}</td>
+              </tr>
+
+              {% for doc in acc.docs %}
+                <tr
+                  class="puls-tree-row puls-tree-row--doc is-tree-hidden"
+                  data-row-id="{{ doc.row_id }}"
+                  data-parent-id="{{ doc.parent_id }}"
+                  data-depth="2"
+                  data-acc-type="{{ doc.type_code }}"
+                  data-filterable="1"
+                >
+                  <td>
+                    <div class="puls-tree-cell puls-tree-cell--depth-2">
+                      <strong>{{ doc.agent ?: 'Без контрагента' }}</strong>
+                      {% if doc.time != '—' %}
+                        <small class="text-muted">{{ doc.time }}</small>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td>{{ doc.purpose ?: '—' }}</td>
+                  <td class="puls-num text-muted">—</td>
+                  <td class="puls-num tabular-nums{% if doc.income > 0 %} puls-delta--pos{% endif %}">
+                    {{ doc.income > 0 ? doc.income|number_format(2, ',', ' ') : '—' }}
+                  </td>
+                  <td class="puls-num tabular-nums{% if doc.outcome > 0 %} puls-delta--neg{% endif %}">
+                    {{ doc.outcome > 0 ? doc.outcome|number_format(2, ',', ' ') : '—' }}
+                  </td>
+                  <td class="puls-num text-muted">—</td>
+                </tr>
+              {% endfor %}
+            {% endfor %}
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th>Итого по холдингу</th>
+            <th>{{ report.companies|length }} орг. • {{ report.holding.docs_count }} док.</th>
+            <th class="puls-num tabular-nums">{{ report.holding.start|number_format(2, ',', ' ') }}</th>
+            <th class="puls-num tabular-nums">{{ report.holding.income|number_format(2, ',', ' ') }}</th>
+            <th class="puls-num tabular-nums">{{ report.holding.outcome|number_format(2, ',', ' ') }}</th>
+            <th class="puls-num tabular-nums">{{ report.holding.end|number_format(2, ',', ' ') }}</th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  {% endif %}
+</div>

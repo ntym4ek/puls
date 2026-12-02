@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @file
+ * Схема таблиц модуля трекинга QR/URL-ссылок (puls_tracker_link и puls_tracker_click).
+ */
+
+/**
+ * Реализует hook_schema().
+ */
+function puls_tracker_schema(): array {
+  $schema['puls_tracker_link'] = [
+    'description' => 'Реестр отслеживаемых QR/URL-ссылок (/tracker/{id}) с сохранением оригинальных ID.',
+    'fields' => [
+      'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+      'title' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+      'outbound_url' => ['type' => 'varchar', 'length' => 1024, 'not null' => TRUE, 'default' => ''],
+      'source_name' => ['type' => 'varchar', 'length' => 128, 'not null' => TRUE, 'default' => ''],
+      'note' => ['type' => 'text', 'size' => 'normal', 'not null' => FALSE],
+      'is_active' => ['type' => 'int', 'size' => 'tiny', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 1],
+      'clicks_count' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'last_click_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'uid' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'created_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'updated_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_active' => ['is_active'],
+      'idx_source' => ['source_name'],
+    ],
+  ];
+
+  $schema['puls_tracker_click'] = [
+    'description' => 'Лог переходов по ссылкам трекера (/tracker/{id}).',
+    'fields' => [
+      'id' => ['type' => 'serial', 'size' => 'big', 'unsigned' => TRUE, 'not null' => TRUE],
+      'link_id' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'clicked_at' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      'referer' => ['type' => 'varchar', 'length' => 512, 'not null' => TRUE, 'default' => ''],
+      'user_agent' => ['type' => 'varchar', 'length' => 512, 'not null' => TRUE, 'default' => ''],
+    ],
+    'primary key' => ['id'],
+    'indexes' => [
+      'idx_link_time' => ['link_id', 'clicked_at'],
+      'idx_clicked_at' => ['clicked_at'],
+    ],
+  ];
+
+  return $schema;
+}

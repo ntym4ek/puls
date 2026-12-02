@@ -1,0 +1,40 @@
+#<editor-fold defaultstate="collapsed" desc="Описание: регистрация сервисов миграции из Drupal 7 и импорта дампов БД">
+# Назначение: сервисы подключения к источнику D7, потоковой загрузки SQL-дампов продакшена,
+# поэтапного переноса пользователей, справочников, витрин фактов и реестров, а также сверки сумм.
+#</editor-fold>
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+
+  Drupal\puls_migrate_d7\Service\LegacyConnectionFactory: ~
+  puls_migrate_d7.connection_factory:
+    alias: Drupal\puls_migrate_d7\Service\LegacyConnectionFactory
+
+  Drupal\puls_migrate_d7\Service\SqlDumpImporter: ~
+  puls_migrate_d7.dump_importer:
+    alias: Drupal\puls_migrate_d7\Service\SqlDumpImporter
+
+  Drupal\puls_migrate_d7\Service\UserMigrator: ~
+  puls_migrate_d7.user_migrator:
+    alias: Drupal\puls_migrate_d7\Service\UserMigrator
+
+  Drupal\puls_migrate_d7\Service\DictionaryMigrator: ~
+  puls_migrate_d7.dictionary_migrator:
+    alias: Drupal\puls_migrate_d7\Service\DictionaryMigrator
+
+  Drupal\puls_migrate_d7\Service\FactMigrator: ~
+  puls_migrate_d7.fact_migrator:
+    alias: Drupal\puls_migrate_d7\Service\FactMigrator
+
+  Drupal\puls_migrate_d7\Service\RegistryMigrator: ~
+  puls_migrate_d7.registry_migrator:
+    alias: Drupal\puls_migrate_d7\Service\RegistryMigrator
+
+  Drupal\puls_migrate_d7\Service\MigrationRunner: ~
+  puls_migrate_d7.runner:
+    alias: Drupal\puls_migrate_d7\Service\MigrationRunner
+
+  Drupal\puls_migrate_d7\Service\MigrationVerifier: ~
+  puls_migrate_d7.verifier:
+    alias: Drupal\puls_migrate_d7\Service\MigrationVerifier

@@ -1,0 +1,36 @@
+{#<editor-fold defaultstate="collapsed" desc="Шаблон экрана запрета доступа при неверном или отозванном токене ТВ-киоска">#}
+{# Предлагает повторно подключить телевизор через /tv, поддерживает переключение темы. #}
+{#</editor-fold>#}
+<div class="b11-kiosk" data-theme="dark" data-puls-kiosk-root>
+  <header class="b11-kiosk__header">
+    <div class="puls-kiosk-brand">
+      <img class="puls-kiosk-brand__logo" src="/themes/project/images/logo.png" alt="KCCC Group" width="40" height="40">
+      <h1 class="b11-kiosk__title">{{ screen.title|default('Инфоэкран «Пульс»') }}</h1>
+    </div>
+    <div class="b11-kiosk__status">
+      <button type="button" class="button button--outline button--sm puls-kiosk-theme-btn" data-puls-kiosk-theme-toggle aria-pressed="true" title="Переключить тему оформления">
+        <span data-puls-kiosk-theme-label>Светлая тема</span>
+      </button>
+      <span class="b11-kiosk__clock" data-b11-kiosk-clock>--:--:--</span>
+    </div>
+  </header>
+
+  <main class="b11-kiosk__body puls-tv-pair__body">
+    {% embed 'base11:card' with {
+      variant: 'default',
+      attributes: create_attribute({'class': ['puls-tv-pin-box']})
+    } %}
+      {% block body %}
+        <div class="puls-tv-pin-box__body">
+          <h2 class="puls-tv-pin-box__title">Доступ к инфоэкрану ограничен</h2>
+          <p class="puls-tv-pin-box__status">
+            Токен устройства отсутствует, отозван администратором или не разрешён с текущего IP-адреса.
+          </p>
+          <div class="puls-screen-card__actions">
+            <a class="button button--primary" href="{{ tv_url }}">Подключить экран по PIN (/tv)</a>
+          </div>
+        </div>
+      {% endblock %}
+    {% endembed %}
+  </main>
+</div>

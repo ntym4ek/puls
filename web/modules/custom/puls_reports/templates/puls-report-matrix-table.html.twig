@@ -1,0 +1,52 @@
+{#<editor-fold defaultstate="collapsed" desc="Шаблон универсальной отчётной таблицы для режима Таблица и матриц БДР/БДДС">#}
+{# Переменные: headers (массив заголовков), rows (массив строк: cells, is_group, indent, style, span_text, span_neg), sticky_first_col, empty_text. #}
+{#</editor-fold>#}
+{% if rows is not empty %}
+  <div class="table-responsive">
+    <table class="table table--compact tabular-nums puls-report-table{% if sticky_first_col %} puls-report-table--sheet{% endif %}">
+      <thead>
+        <tr>
+          {% for header in headers %}
+            <th scope="col"{% if not loop.first %} class="is-num"{% endif %}>{{ header }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          {% set row_style = row.style|default('normal') %}
+          {% if row_style == 'divider' %}
+            <tr class="is-divider-row">
+              <td colspan="{{ headers|length }}"></td>
+            </tr>
+          {% elseif row_style == 'section' %}
+            <tr class="is-section-row">
+              <td colspan="{{ headers|length }}">{{ row.cells[0] is iterable ? row.cells[0].text : row.cells[0] }}</td>
+            </tr>
+          {% elseif row_style == 'total_span' %}
+            <tr class="is-group-row is-total-span-row">
+              <td>{{ row.cells[0] is iterable ? row.cells[0].text : row.cells[0] }}</td>
+              <td class="is-span-total{% if row.span_neg %} is-neg{% endif %}" colspan="{{ headers|length - 1 }}">{{ row.span_text }}</td>
+            </tr>
+          {% else %}
+            <tr class="{% if row.is_group %}is-group-row{% endif %}{% if row_style == 'bold' %} is-bold-row{% elseif row_style == 'percent' %} is-percent-row{% endif %}">
+              {% for cell in row.cells %}
+                {% set is_obj = cell is iterable %}
+                {% set cell_text = is_obj ? cell.text : cell %}
+                {% set cell_neg = is_obj and cell.is_neg %}
+                <td
+                  {% if not loop.first %} class="is-num{% if cell_neg %} is-neg{% endif %}"{% elseif row.indent|default(0) > 0 %} style="padding-left: calc(.75rem + {{ (row.indent|default(0)) * 1.1 }}rem)"{% endif %}
+                >
+                  {{- cell_text -}}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="puls-report-empty-hint">
+    <p class="text-muted">{{ empty_text|default('Данные за выбранный период отсутствуют.') }}</p>
+  </div>
+{% endif %}

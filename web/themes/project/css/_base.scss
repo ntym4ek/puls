@@ -1,0 +1,16 @@
+// =========================================================================
+// Базовые типографические и вспомогательные правила темы «Пульс».
+// =========================================================================
+
+@layer b11.base {
+  // --- Адаптивные и числовые таблицы -------------------------------------
+  .puls-num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .puls-delta--pos { color: var(--puls-pos-color); font-weight: 600; }
+  .puls-delta--neg { color: var(--puls-neg-color); font-weight: 600; }
+  .puls-delta--neutral { color: var(--text-muted); }
+}

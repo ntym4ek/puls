@@ -1,0 +1,54 @@
+puls_widgets.api_favorite:
+  path: '/api/puls/widget/{widget_id}/favorite'
+  defaults:
+    _controller: '\Drupal\puls_widgets\Controller\WidgetApiController::toggleFavorite'
+  methods: [POST]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_widgets\Controller\WidgetApiController::accessWidgetView'
+  options:
+    no_cache: TRUE
+
+puls_widgets.api_note_get:
+  path: '/api/puls/widget/{widget_id}/note'
+  defaults:
+    _controller: '\Drupal\puls_widgets\Controller\WidgetApiController::getNote'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_widgets\Controller\WidgetApiController::accessWidgetView'
+  options:
+    no_cache: TRUE
+
+puls_widgets.api_note_save:
+  path: '/api/puls/widget/{widget_id}/note'
+  defaults:
+    _controller: '\Drupal\puls_widgets\Controller\WidgetApiController::saveNote'
+  methods: [POST]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_widgets\Controller\WidgetApiController::accessWidgetEdit'
+  options:
+    no_cache: TRUE
+
+puls_widgets.api_manual_get:
+  path: '/api/puls/widget/{widget_id}/manual-grid'
+  defaults:
+    _controller: '\Drupal\puls_widgets\Controller\WidgetApiController::getManualGrid'
+  methods: [GET]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_widgets\Controller\WidgetApiController::accessWidgetEdit'
+  options:
+    no_cache: TRUE
+
+puls_widgets.api_manual_save:
+  path: '/api/puls/widget/{widget_id}/manual-grid'
+  defaults:
+    _controller: '\Drupal\puls_widgets\Controller\WidgetApiController::saveManualGrid'
+  methods: [POST]
+  requirements:
+    _user_is_logged_in: 'TRUE'
+    _custom_access: '\Drupal\puls_widgets\Controller\WidgetApiController::accessWidgetEdit'
+  options:
+    no_cache: TRUE

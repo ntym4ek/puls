@@ -1,0 +1,9 @@
+name: 'Puls Operations'
+type: module
+description: 'Операционные и оборотные отчёты портала Пульс: пилот Задолженность (/d/debt), оборотный капитал и логистика.'
+package: 'Puls'
+core_version_requirement: ^11
+dependencies:
+  - puls_storage:puls_storage
+  - puls_core:puls_core
+  - puls_widgets:puls_widgets

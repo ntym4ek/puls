@@ -1,0 +1,15 @@
+# Локальные библиотеки дочерней темы project.
+
+# Основной скомпилированный CSS темы
+styles:
+  css:
+    theme:
+      css/project.css: {}
+
+# Скрипт оболочки дашборда (автоотправка селекторов периода, контекстные действия)
+shell:
+  js:
+    js/puls-shell.js: {}
+  dependencies:
+    - core/drupal
+    - core/once

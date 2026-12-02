@@ -1,0 +1,143 @@
+{#<editor-fold defaultstate="collapsed" desc="Шаблон цехового ТВ-табло «Агрохимикат» (/sc/prod)">#}
+{# Высококонтрастный макет base11/layout-kiosk с переключателем светлой/тёмной темы и автообновлением из 1С каждые 60 сек. #}
+{#</editor-fold>#}
+<div
+  class="b11-kiosk"
+  data-theme="dark"
+  data-puls-kiosk-root
+  data-puls-screen-refresh="{{ data_url }}"
+  data-refresh-seconds="{{ screen.refresh_seconds|default(60) }}"
+>
+  <header class="b11-kiosk__header">
+    <div class="puls-kiosk-brand">
+      <img class="puls-kiosk-brand__logo" src="/themes/project/images/logo.png" alt="KCCC Group" width="40" height="40">
+      <div>
+        <h1 class="b11-kiosk__title">{{ screen.title }}</h1>
+        <p class="puls-kiosk-brand__sub">ООО «КЧЗ «Агрохимикат»</p>
+      </div>
+    </div>
+
+    <div class="b11-kiosk__status">
+      {% if hub_url %}
+        <a class="button button--outline button--sm puls-kiosk-nav-btn" href="{{ hub_url }}">К каталогу /screens</a>
+      {% endif %}
+      <button type="button" class="button button--outline button--sm puls-kiosk-theme-btn" data-puls-kiosk-theme-toggle aria-pressed="true" title="Переключить тему оформления">
+        <span data-puls-kiosk-theme-label>Светлая тема</span>
+      </button>
+      <span class="b11-kiosk__clock" data-b11-kiosk-clock>--:--:--</span>
+      <button type="button" class="b11-kiosk__fullscreen" data-b11-kiosk-fullscreen aria-label="На весь экран" title="На весь экран">
+        {{ icon('base11', 'maximize', { size: 18 }) }}
+      </button>
+    </div>
+  </header>
+
+  <main class="b11-kiosk__body">
+    <section class="puls-kiosk-prod__hero">
+      {% embed 'base11:card' with {
+        variant: 'default',
+        attributes: create_attribute({'class': ['puls-kiosk-metric']})
+      } %}
+        {% block body %}
+          <div class="puls-kiosk-metric__body">
+            <div class="puls-kiosk-metric__head">
+              <span>План на <strong data-puls-field="month_label">{{ data.month_label }}</strong></span>
+              <span class="puls-kiosk-metric__val tabular-nums" data-puls-field="month_plan_b">{{ data.load.month_plan_b|default('—') }}</span>
+            </div>
+            <div class="puls-kiosk-progress">
+              <div class="puls-kiosk-progress__track">
+                <div class="puls-kiosk-progress__fill" data-puls-progress-bar style="width: {{ data.load.completion_pct|default(0) }}%;"></div>
+              </div>
+              <span class="puls-kiosk-progress__pct tabular-nums">
+                Выполнено <strong data-puls-field="current_completion">{{ data.load.current_completion|default('—') }}</strong>%
+              </span>
+            </div>
+          </div>
+        {% endblock %}
+      {% endembed %}
+
+      {% embed 'base11:card' with {
+        variant: 'default',
+        attributes: create_attribute({'class': ['puls-kiosk-metric']})
+      } %}
+        {% block body %}
+          <div class="puls-kiosk-metric__body">
+            <span>План на сегодня (<strong data-puls-field="today">{{ data.today }}</strong>)</span>
+            <strong class="puls-kiosk-metric__big tabular-nums" data-puls-field="today_plan_o">{{ data.load.today_plan_o|default('—') }}</strong>
+          </div>
+        {% endblock %}
+      {% endembed %}
+    </section>
+
+    <section class="puls-kiosk-prod__shifts">
+      {% embed 'base11:card' with {
+        variant: 'default',
+        attributes: create_attribute({'class': ['puls-kiosk-shift-card']})
+      } %}
+        {% block header %}
+          <div class="puls-kiosk-shift-card__header">
+            <h2 class="puls-kiosk-shift-card__title">
+              Выполнение плана <span data-puls-field="current_range">{{ data.current_range }}</span>
+            </h2>
+          </div>
+        {% endblock %}
+        {% block body %}
+          <table class="b11-table b11-table--sm tabular-nums puls-kiosk-table">
+            <tbody>
+              <tr class="is-highlight">
+                <td>План</td>
+                <td class="is-num" data-puls-field="current_plan_o">{{ data.load.current_plan_o|default('—') }}</td>
+              </tr>
+              <tr class="is-highlight">
+                <td>Факт</td>
+                <td class="is-num" data-puls-field="current_fact">{{ data.load.current_fact|default('—') }}</td>
+              </tr>
+              <tr><td>Смена А</td><td class="is-num" data-puls-field="current_a">{{ data.load.current_a|default('—') }}</td></tr>
+              <tr><td>Смена Б</td><td class="is-num" data-puls-field="current_b">{{ data.load.current_b|default('—') }}</td></tr>
+              <tr><td>Смена В</td><td class="is-num" data-puls-field="current_v">{{ data.load.current_v|default('—') }}</td></tr>
+              <tr><td>Смена Г</td><td class="is-num" data-puls-field="current_g">{{ data.load.current_g|default('—') }}</td></tr>
+            </tbody>
+          </table>
+        {% endblock %}
+      {% endembed %}
+
+      {% embed 'base11:card' with {
+        variant: 'default',
+        attributes: create_attribute({'class': ['puls-kiosk-shift-card']})
+      } %}
+        {% block header %}
+          <div class="puls-kiosk-shift-card__header">
+            <h2 class="puls-kiosk-shift-card__title">
+              Выполнение за <span data-puls-field="yesterday">{{ data.yesterday }}</span>
+            </h2>
+            <span class="b11-badge b11-badge--info b11-badge--sm" data-puls-field="yesterday_completion">
+              {{ data.load.yesterday_completion|default('—') }}%
+            </span>
+          </div>
+        {% endblock %}
+        {% block body %}
+          <table class="b11-table b11-table--sm tabular-nums puls-kiosk-table">
+            <tbody>
+              <tr class="is-highlight">
+                <td>План</td>
+                <td class="is-num" data-puls-field="yesterday_plan_o">{{ data.load.yesterday_plan_o|default('—') }}</td>
+              </tr>
+              <tr class="is-highlight">
+                <td>Факт</td>
+                <td class="is-num" data-puls-field="yesterday_fact">{{ data.load.yesterday_fact|default('—') }}</td>
+              </tr>
+              <tr><td>Смена А</td><td class="is-num" data-puls-field="yesterday_a">{{ data.load.yesterday_a|default('—') }}</td></tr>
+              <tr><td>Смена Б</td><td class="is-num" data-puls-field="yesterday_b">{{ data.load.yesterday_b|default('—') }}</td></tr>
+              <tr><td>Смена В</td><td class="is-num" data-puls-field="yesterday_v">{{ data.load.yesterday_v|default('—') }}</td></tr>
+              <tr><td>Смена Г</td><td class="is-num" data-puls-field="yesterday_g">{{ data.load.yesterday_g|default('—') }}</td></tr>
+            </tbody>
+          </table>
+        {% endblock %}
+      {% endembed %}
+    </section>
+  </main>
+
+  <footer class="b11-kiosk__footer">
+    <span>Источник: <strong data-puls-field="source_label">{{ data.source_label }}</strong></span>
+    <span>Обновлено: <strong data-puls-field="updated">{{ data.updated }}</strong></span>
+  </footer>
+</div>
